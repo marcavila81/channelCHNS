@@ -30,10 +30,16 @@
 #ifndef NZ
 #define NZ   129            // m_z+1 spanwise   modes (must be odd! )
 #endif
-// Length of the domain
+// Length of the domain (code units; overridable from the Makefile)
+#ifndef LX
 #define LX   (5.0)         // Length in x direction (in initial radius)
+#endif
+#ifndef LY
 #define LY   (5.0)         // Length in y direction (in initial radius)
+#endif
+#ifndef LZ
 #define LZ   (5.0)         // Length in z direction (in initial radius)
+#endif
 // Initial conditions
 #ifndef Rad
 #define Rad  1.0            // drop radius in code units: lengths are dimensionless
