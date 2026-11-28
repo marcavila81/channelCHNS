@@ -165,7 +165,7 @@ int main(int argc, const char* argv[]){
    char dfile[300];
    sprintf(dfile,"%sdiag_v_int.txt",Nme);
    FILE *f3=fopen(dfile,"w");
-   if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w   (code units; M_int/M_c raw flat cell sums, M_int_w dy-weighted phase volume)\n"); fclose(f3);}
+   if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int   (code units; M_int/M_c raw flat sums, M_int_w dy-weighted phase volume, M_int_w_int same but interior band 0.5<y<LY-0.5 only)\n"); fclose(f3);}
    setDiagDir(Nme);
  }
  // Initialize the velocity field and the scalar field
