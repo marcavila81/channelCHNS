@@ -232,7 +232,7 @@ static __global__ void wraprhs_k(float *LaK,float *nK,float *nn_1K){
 
 // KERNEL TO ASSEMBLE THE FULL RHS OF CH................................../
 static __global__ void wraprhc_k(float *rcK,float *cK,float *lcK,
-                                                  float *ncK,float *ncK_1){
+                                   float *ncK,float *ncK_1,double *k0rc){
   // Indexes of thread
   int k=blockIdx.x*blockDim.x+threadIdx.x;
   int i=blockIdx.y*blockDim.y+threadIdx.y;
@@ -588,7 +588,7 @@ static void wraprhc(float2 *rc,float2*c,float2 *lc,float2 *nc,float2 *nc_1){
    grid.x=(2*NX*NZ+block.x-1)/block.x;  grid.y=NY;
    // Call kernel
    wraprhc_k<<<grid,block>>>((float*)rc,(float*)c,(float*)lc,
-		             (float*)nc,(float*)nc_1); return;
+		             (float*)nc,(float*)nc_1,k0rc); return;
 }// END WRAPPER TO ADD UP THE RHS OF C...................................../
 
 // WRAPPER OF ASEMBLE OF RHS.............................................../
