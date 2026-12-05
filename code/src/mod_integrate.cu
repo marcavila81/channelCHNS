@@ -123,6 +123,9 @@ static void main_int(float2 *p,float2 *g,float2 *ch,vfield u,float2 *ux,
  LU_th(th,rhc,th_BC,thn_BC);   
  // STEP 8: SOLVE FOR THE CH VARIABLE
  LU_ch(ch, th,ch_BC,chn_BC);      
+ // k=0 budget meter (measurement only, mod_meter.cu): gather the solves and
+ // the previous-step BCs, log one diag_k0.txt row for this step
+ k0_meter_hookB(th,ch,th_BC,thn_BC,ch_BC,chn_BC);
  // STEP 9: SAVE THE BCon FOR THE NEXT STEP
  copyBufferBC(thn_BC,th_BC); copyBufferBC(chn_BC,ch_BC); return;
 }// END FUNCTION TO PERFORM THE INTEGRATION................................/

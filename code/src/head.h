@@ -209,6 +209,15 @@ void wrt_diag(float *flag,float We);          // spurious-current diagnostics (f
 void setDiagDir(const char* nme);             // case results folder, set once from main
 void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,float Mplus_wi); // reduced values for the next wrt_diag row
 
+// K=0 BUDGET METER (measurement only, mod_meter.cu): per-step exact float64
+// attribution of the mass-carrying k=0 mode update -> diag_k0.txt
+void k0_meter_init(double *y_h,double *L2_h,double *R2_h,double *FD_h,const char *nme);
+void k0_meter_hookA(float2 *c,float2 *nt,float2 *np,float2 *aux2,float2 *rc,
+                    float2 *th_BC,float2 *ch_BC);
+void k0_meter_hookB(float2 *th,float2 *cnew,float2 *th_BC,float2 *thn_BC,
+                    float2 *ch_BC,float2 *chn_BC);
+void k0_meter_destroy(void);
+
 // INTEGRATE
 void integrate(vfield u,float2 *ch,float Bo,float We,float th_s);
 

@@ -171,6 +171,10 @@ int main(int argc, const char* argv[]){
    if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int   (code units; M_int/M_c raw flat sums, M_int_w dy-weighted phase volume, M_int_w_int same but interior band 0.5<y<LY-0.5 only)\n"); fclose(f3);}
    setDiagDir(Nme);
  }
+ // k=0 budget meter (measurement only, mod_meter.cu): build the float64
+ // reference operators from the same host matrices the solves use, and open
+ // diag_k0.txt in the output directory
+ k0_meter_init(y_h,L2_h,R2_h,FD_h,Nme);
  // Initialize the velocity field and the scalar field
  initField(u);  initCh(ch,y_h,th_s); 
  // INTEGRATION+++++++++++++++++++++++++++++++++++++++++++++++
@@ -186,6 +190,8 @@ int main(int argc, const char* argv[]){
  wBufferBinary((float*)u.y,Nme,sizeof(float2),NY*NX*NZ);
  sprintf(Nme,"%suz.bin",OUT); 
  wBufferBinary((float*)u.z,Nme,sizeof(float2),NY*NX*NZ);
+ // k=0 budget meter (measurement only): close diag_k0.txt, free host buffers
+ k0_meter_destroy();
  // Destroyers of the Universe
  fftDestroy(); IODestroy(); NonDestroy(); LinearDestroy();
  DerivDestroy(); BConDestroy(); CublasDestroy();

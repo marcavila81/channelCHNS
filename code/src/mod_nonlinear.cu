@@ -825,6 +825,9 @@ void nonlinear(vfield u,float2*c,float2*ux,vfield rhs,float2*rhc,float2 *rux
  // Step 9. Assemble the rhc= c/dt - aux2*(1-d_im)/Pe+0.5*(3*rhc-hc). 
  // Save it to aux3
  wraprhc(aux3,c,aux2,rhc,hc);
+ // k=0 budget meter (measurement only, mod_meter.cu): gather this step's
+ // k=0 strips (c, N_t, N_{t-1}, aux2, assembled rhs, wall BC at t)
+ k0_meter_hookA(c,rhc,hc,aux2,aux3,th_BC,ch_BC);
  // Step 10.Copy the new non-linear term to hc and the new rhs to rhc
  copyBuffer(hc,rhc);     copyBuffer(rhc,aux3);              return;
 }// END NONLINEAR FUNCTION................................................./
