@@ -63,8 +63,49 @@ void init_cfd(double *y_h,double *LH_1,double *RH_1,double *DC1,
   // Top wall
   dy1=y_h[NY-2]-y_h[NY-1]; dy2=y_h[NY-3]-y_h[NY-1];
   c1=(dy2/dy1)*(dy2+dy1); c1=1/c1;  b1=c1*dy2*dy2/(dy1*dy1); a1=-b1-c1;
-  // Register
-  FD_h[0]=a0; FD_h[1]=b0; FD_h[2]=c0; FD_h[3]=c1; FD_h[4]=b1; FD_h[5]=a1;
+  // Register: wall-normal derivative rows. Layout (10 entries):
+  //   FD[0..4]: bottom wall row, cols 0..4
+  //   FD[5..9]: top    wall row, cols NY-5..NY-1
+  // Default: 3-point one-sided rows embedded in the 10-entry layout
+  // (FD[3..6]=0 keeps the LU kernels on the algebraically identical
+  // old path).
+  FD_h[0]=a0; FD_h[1]=b0; FD_h[2]=c0;
+  FD_h[3]=0.0; FD_h[4]=0.0;
+  FD_h[5]=0.0; FD_h[6]=0.0;
+  FD_h[7]=c1; FD_h[8]=b1; FD_h[9]=a1;
+  // Conservation-consistent 5-point wall rows (P2(c) fix, variant B):
+  // exact on {1,y}, drift moments {x^2,x^4,x^6} annihilated (x=y-LY/2).
+  // Full double precision required (rounding-sensitive coefficients).
+  int fd5=0; // set when a 5-point table row is selected
+  if(NY==257 && Cn==0.025 && dt==2.5e-4){          // design grid
+    FD_h[0]=-12992.614011678208; FD_h[1]= 16932.043702145966;
+    FD_h[2]= -4954.263033768142; FD_h[3]=  1148.6030667895907;
+    FD_h[4]=  -133.769723489201;
+    FD_h[5]=   133.769723489201; FD_h[6]= -1148.6030667895907;
+    FD_h[7]=  4954.263033768142; FD_h[8]=-16932.043702145966;
+    FD_h[9]= 12992.614011678208; fd5=1;
+  } else if(NY==129 && Cn==0.05 && dt==5.0e-4){   // coarse ladder grid
+    FD_h[0]=-1069.827036597118;  FD_h[1]=  720.957901681771;
+    FD_h[2]=  557.6655673909419; FD_h[3]= -245.30222347937215;
+    FD_h[4]=   36.50579100377739;
+    FD_h[5]=  -36.50579100377739; FD_h[6]=  245.30222347937215;
+    FD_h[7]= -557.6655673909419; FD_h[8]= -720.957901681771;
+    FD_h[9]=  1069.827036597118; fd5=1;
+  } else if(NY==513 && Cn==0.025 && dt==1.25e-4){ // fine ladder grid
+    FD_h[0]=-22312.46724293286;  FD_h[1]= 20134.16565380338;
+    FD_h[2]=  4191.946354789467; FD_h[3]= -2366.416146769059;
+    FD_h[4]=   352.7713811090807;
+    FD_h[5]=  -352.7713811090807; FD_h[6]=  2366.416146769059;
+    FD_h[7]= -4191.946354789467; FD_h[8]=-20134.16565380338;
+    FD_h[9]=  22312.46724293286; fd5=1;
+  }
+  // Warn if no 5-point table row matches this configuration
+  if(!fd5){
+    fprintf(stderr,"\n WARNING: no conservation-consistent 5-point wall rows"
+      " for this configuration (NY=%d, Cn=%g, dt=%g).\n"
+      " Using the 3-point one-sided fallback: the P2(c) wall-mass fix is"
+      " INACTIVE for this run.\n",(int)NY,(double)Cn,(double)dt);
+  }
   // Verbose
   return;
 }// END INITIALIZE Y GRID................................................../

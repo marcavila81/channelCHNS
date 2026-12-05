@@ -138,7 +138,7 @@ int main(int argc, const char* argv[]){
  double *L2_h =(double *)malloc( 3*NY*sizeof(double));
  double *R_h  =(double *)malloc( 5*NY*sizeof(double));
  double *R2_h =(double *)malloc( 5*NY*sizeof(double));
- double *FD_h =(double *)malloc(    6*sizeof(double));
+ double *FD_h =(double *)malloc(   10*sizeof(double));
  // Compute the grid and the compact finite difference matrices
  init_cfd(y_h,L_h,R_h,D_h,L2_h,R2_h,FD_h);  
  // Allocate memory for u and rhs

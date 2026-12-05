@@ -272,11 +272,11 @@ static __global__ void LU_th_k(double2*u,double*LH,double*RH,
  // Cth = fac = Bth-Ath*(kx*kx+kz*kz)
  fac-=f1*(kx*kx+kz*kz);
  // Initialize doubles
- double A,L1,L2,U1,U2,U3,U[3*NY];
+ double A,L1,L2,La,Lb,U1,U2,U3,U03,U04,U14,U[3*NY];
  // FIRST ROW: BOUNDARY CONDITION....................................
  int j=0; u[j*NX*NZ+k]=rhs[j*NX*NZ+k]; 
- // Write FD
- U[0]=FD[0]; U[1]=FD[1]; U[2]=FD[2];
+ // Write FD (5-point BC rows: FD[0..4] bottom, FD[5..9] top)
+ U[0]=FD[0]; U[1]=FD[1]; U[2]=FD[2]; U03=FD[3]; U04=FD[4];
  // SECOND ROW: REDUCED STENCIL......................................
  // Construct A matrix and save to L
  j=1;  A=fac*LH[j*3]+f1*RH[j*5]; L2=A/U[0]; 
@@ -286,9 +286,41 @@ static __global__ void LU_th_k(double2*u,double*LH,double*RH,
  // Construct A matrix and save it directly to the U matrix
  A=fac*LH[j*3+1] + f1*RH[j*5+1]; U[j*3  ]=A-L2*U[1];
  A=fac*LH[j*3+2] + f1*RH[j*5+2]; U[j*3+1]=A-L2*U[2];
- A=              + f1*RH[j*5+3]; U[j*3+2]=A;
- // FROM THIRD TO NY-3 ROWS..........................................
- for(int i=2;i<NY-2;i++){
+ A=              + f1*RH[j*5+3]; U[j*3+2]=A-L2*U03;
+ U14=-L2*U04; // fill-in: col 4 of the eliminated second row
+ { // peeled rows 2 and 3: reduced stencils vs the 5-point first row
+ int i=2;
+ // Construct the matrix A and L: first column
+ A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
+ // Construct the matrix A and L: second column
+ A=fac*LH[i*3  ]+f1*RH[i*5+1]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3];
+ // Perform L substitution
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+ // Construct the matrix A&U: at the main diagonal
+ A=fac*LH[i*3+1]+f1*RH[i*5+2];U[i*3  ]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
+ // Construct the matrix A&U: at the main diagonal+1
+ A=fac*LH[i*3+2]+f1*RH[i*5+3];U[i*3+1]=A-L1*U03      -L2*U[(i-1)*3+2];
+ // Construct the matrix A&U: at the main diagonal+2
+ A=             +f1*RH[i*5+4];U[i*3+2]=A-L1*U04      -L2*U14;
+ // ROW 3: col i+1 gains the row-1 fill-in U14
+ i=3;
+ // Construct the matrix A and L: first column
+ A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
+ // Construct the matrix A and L: second column
+ A=fac*LH[i*3  ]+f1*RH[i*5+1]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3];
+ // Perform L substitution
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+ // Construct the matrix A&U: at the main diagonal
+ A=fac*LH[i*3+1]+f1*RH[i*5+2];U[i*3  ]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
+ // Construct the matrix A&U: at the main diagonal+1
+ A=fac*LH[i*3+2]+f1*RH[i*5+3];U[i*3+1]=A                -L2*U[(i-1)*3+2]-L1*U14;
+ // Construct the matrix A&U: at the main diagonal+2
+ A=             +f1*RH[i*5+4];U[i*3+2]=A;
+ } // end peeled rows 2 and 3
+ // FROM ROW 4 TO NY-3 ROWS..........................................
+ for(int i=4;i<NY-2;i++){
    // Construct the matrix A and L: first column
    A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
    // Construct the matrix A and L: second column
@@ -318,19 +350,20 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
  A=fac*LH[i*3+1]+f1*RH[i*5+3];U[i*3+1]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
  // Construct the matrix A&U: at the main diagonal+1
  A=fac*LH[i*3+2]+f1*RH[i*5+4];U[i*3+2]=A                -L2*U[(i-1)*3+2];
- // ROW NY-1: BOUNDARY CONDITION.....................................
+ // ROW NY-1: BOUNDARY CONDITION (5-POINT ROW)........................
  i=NY-1;
- // Construct the matrix A and L: first column
- A=FD[3]; j=i-2; L1=A/U[j*3];
- // Construct the matrix A and L: second column
- A=FD[4]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3+1];
+ // Eliminate the 4 off-diagonal columns of the BC row (cols NY-5..NY-2)
+ La=FD[5]/U[(NY-5)*3];
+ Lb=(FD[6]-La*U[(NY-5)*3+1])/U[(NY-4)*3];
+ L1=(FD[7]-La*U[(NY-5)*3+2]-Lb*U[(NY-4)*3+1])/U[(NY-3)*3];
+ L2=(FD[8]-Lb*U[(NY-4)*3+2]-L1*U[(NY-3)*3+1])/U[(NY-2)*3+1];
  // Perform L substitution
-u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
-u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-La*u[(NY-5)*NX*NZ+k].x-Lb*u[(NY-4)*NX*NZ+k].x-L1*u[(NY-3)*NX*NZ+k].x-L2*u[(NY-2)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-La*u[(NY-5)*NX*NZ+k].y-Lb*u[(NY-4)*NX*NZ+k].y-L1*u[(NY-3)*NX*NZ+k].y-L2*u[(NY-2)*NX*NZ+k].y;
  // First 2 elements of U in this row r 0
  U[i*3]=0.0;  U[i*3+1]=0.0;
  // Construct the matrix A&U: at the main diagonal
- A=FD[5];     U[i*3+2]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+2]; 
+ A=FD[9];     U[i*3+2]=A-L1*U[(NY-3)*3+2]-L2*U[(NY-2)*3+2];
  // .................................................................
  // U SUBSTITUTION ..................................................
  // .................................................................
@@ -345,7 +378,7 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
  u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U2*u[(i+1)*NX*NZ+k].x)/U1;
  u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y)/U1;
  // LOOP ON ROWS.....................................................
- for(int i=NY-3;i>-1;i--){
+ for(int i=NY-3;i>1;i--){
    // Read values in the row
    U1=U[i*3]; U2=U[i*3+1]; U3=U[i*3+2];
    // Compute the solution
@@ -354,6 +387,18 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
    u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y
 		                 -U3*u[(i+2)*NX*NZ+k].y)/U1;
  }// end loop on rows
+ // ROW 1: PEELED (extra fill-in column 4)............................
+ i=1; U1=U[i*3]; U2=U[i*3+1]; U3=U[i*3+2];
+ u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U2*u[(i+1)*NX*NZ+k].x
+                 -U3*u[(i+2)*NX*NZ+k].x-U14*u[(i+3)*NX*NZ+k].x)/U1;
+ u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y
+                 -U3*u[(i+2)*NX*NZ+k].y-U14*u[(i+3)*NX*NZ+k].y)/U1;
+ // ROW 0: PEELED (5-point BC row).....................................
+ i=0; U1=U[i*3];
+ u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U[1]*u[1*NX*NZ+k].x
+                 -U[2]*u[2*NX*NZ+k].x-U03*u[3*NX*NZ+k].x-U04*u[4*NX*NZ+k].x)/U1;
+ u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U[1]*u[1*NX*NZ+k].y
+                 -U[2]*u[2*NX*NZ+k].y-U03*u[3*NX*NZ+k].y-U04*u[4*NX*NZ+k].y)/U1;
 }// END KERNEL TO PERFORM LU DECOMPOSITION of THE AUX CH VAR.............../
 
 
@@ -378,11 +423,11 @@ static __global__ void LU_ch_k(double2*u,double*LH,double*RH,
  // Cch = fac = Bch-Ach*(kx*kx+kz*kz)
  fac-=f1*(kx*kx+kz*kz);
  // Initialize doubles
- double A,L1,L2,U1,U2,U3,U[3*NY];
+ double A,L1,L2,La,Lb,U1,U2,U3,U03,U04,U14,U[3*NY];
  // FIRST ROW: BOUNDARY CONDITION....................................
  int j=0; u[j*NX*NZ+k]=rhs[j*NX*NZ+k]; 
- // Write FD
- U[0]=FD[0]; U[1]=FD[1]; U[2]=FD[2];
+ // Write FD (5-point BC rows: FD[0..4] bottom, FD[5..9] top)
+ U[0]=FD[0]; U[1]=FD[1]; U[2]=FD[2]; U03=FD[3]; U04=FD[4];
  // SECOND ROW: REDUCED STENCIL......................................
  // Position A21=L21*U11-> Compute L21 and save to L2
  j=1;  A=fac*LH[j*3]+f1*RH[j*5]; L2=A/U[0]; 
@@ -392,9 +437,41 @@ static __global__ void LU_ch_k(double2*u,double*LH,double*RH,
  // Construct A matrix and save it directly to the U matrix
  A=fac*LH[j*3+1] + f1*RH[j*5+1]; U[j*3  ]=A-L2*U[1];
  A=fac*LH[j*3+2] + f1*RH[j*5+2]; U[j*3+1]=A-L2*U[2];
- A=              + f1*RH[j*5+3]; U[j*3+2]=A;
- // FROM THIRD TO NY-3 ROWS..........................................
- for(int i=2;i<NY-2;i++){
+ A=              + f1*RH[j*5+3]; U[j*3+2]=A-L2*U03;
+ U14=-L2*U04; // fill-in: col 4 of the eliminated second row
+ { // peeled rows 2 and 3: reduced stencils vs the 5-point first row
+ int i=2;
+ // Construct the matrix A and L: first column
+ A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
+ // Construct the matrix A and L: second column
+ A=fac*LH[i*3  ]+f1*RH[i*5+1]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3];
+ // Perform L substitution
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+ // Construct the matrix A&U: at the main diagonal
+ A=fac*LH[i*3+1]+f1*RH[i*5+2];U[i*3  ]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
+ // Construct the matrix A&U: at the main diagonal+1
+ A=fac*LH[i*3+2]+f1*RH[i*5+3];U[i*3+1]=A-L1*U03      -L2*U[(i-1)*3+2];
+ // Construct the matrix A&U: at the main diagonal+2
+ A=             +f1*RH[i*5+4];U[i*3+2]=A-L1*U04      -L2*U14;
+ // ROW 3: col i+1 gains the row-1 fill-in U14
+ i=3;
+ // Construct the matrix A and L: first column
+ A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
+ // Construct the matrix A and L: second column
+ A=fac*LH[i*3  ]+f1*RH[i*5+1]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3];
+ // Perform L substitution
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+ // Construct the matrix A&U: at the main diagonal
+ A=fac*LH[i*3+1]+f1*RH[i*5+2];U[i*3  ]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
+ // Construct the matrix A&U: at the main diagonal+1
+ A=fac*LH[i*3+2]+f1*RH[i*5+3];U[i*3+1]=A                -L2*U[(i-1)*3+2]-L1*U14;
+ // Construct the matrix A&U: at the main diagonal+2
+ A=             +f1*RH[i*5+4];U[i*3+2]=A;
+ } // end peeled rows 2 and 3
+ // FROM ROW 4 TO NY-3 ROWS..........................................
+ for(int i=4;i<NY-2;i++){
    // Construct the matrix A and L: first column
    A=             +f1*RH[i*5  ]; j=i-2; L1=A/U[j*3];
    // Construct the matrix A and L: second column
@@ -424,19 +501,20 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
  A=fac*LH[i*3+1]+f1*RH[i*5+3];U[i*3+1]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+1];
  // Construct the matrix A&U: at the main diagonal+1
  A=fac*LH[i*3+2]+f1*RH[i*5+4];U[i*3+2]=A                -L2*U[(i-1)*3+2];
- // ROW NY-1: BOUNDARY CONDITION.....................................
+ // ROW NY-1: BOUNDARY CONDITION (5-POINT ROW)........................
  i=NY-1;
- // Construct the matrix A and L: first column
- A=FD[3]; j=i-2; L1=A/U[j*3];
- // Construct the matrix A and L: second column
- A=FD[4]; j=i-1; L2=(A-L1*U[(i-2)*3+1])/U[j*3+1];
+ // Eliminate the 4 off-diagonal columns of the BC row (cols NY-5..NY-2)
+ La=FD[5]/U[(NY-5)*3];
+ Lb=(FD[6]-La*U[(NY-5)*3+1])/U[(NY-4)*3];
+ L1=(FD[7]-La*U[(NY-5)*3+2]-Lb*U[(NY-4)*3+1])/U[(NY-3)*3];
+ L2=(FD[8]-Lb*U[(NY-4)*3+2]-L1*U[(NY-3)*3+1])/U[(NY-2)*3+1];
  // Perform L substitution
-u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-L1*u[(i-2)*NX*NZ+k].x-L2*u[(i-1)*NX*NZ+k].x;
-u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
+u[i*NX*NZ+k].x=rhs[i*NX*NZ+k].x-La*u[(NY-5)*NX*NZ+k].x-Lb*u[(NY-4)*NX*NZ+k].x-L1*u[(NY-3)*NX*NZ+k].x-L2*u[(NY-2)*NX*NZ+k].x;
+u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-La*u[(NY-5)*NX*NZ+k].y-Lb*u[(NY-4)*NX*NZ+k].y-L1*u[(NY-3)*NX*NZ+k].y-L2*u[(NY-2)*NX*NZ+k].y;
  // First 2 elements of U in this row is 0
  U[i*3]=0.0;  U[i*3+1]=0.0;
  // Construct the matrix A&U: at the main diagonal
- A=FD[5];     U[i*3+2]=A-L1*U[(i-2)*3+2]-L2*U[(i-1)*3+2];
+ A=FD[9];     U[i*3+2]=A-L1*U[(NY-3)*3+2]-L2*U[(NY-2)*3+2];
  // .................................................................
  // U SUBSTITUTION ..................................................
  // LAST ROW
@@ -450,7 +528,7 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
  u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U2*u[(i+1)*NX*NZ+k].x)/U1;
  u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y)/U1;
  // LOOP ON ROWS.....................................................
- for(int i=NY-3;i>-1;i--){
+ for(int i=NY-3;i>1;i--){
    // Read values in the row
    U1=U[i*3]; U2=U[i*3+1]; U3=U[i*3+2];
    // Compute the solution
@@ -459,6 +537,18 @@ u[i*NX*NZ+k].y=rhs[i*NX*NZ+k].y-L1*u[(i-2)*NX*NZ+k].y-L2*u[(i-1)*NX*NZ+k].y;
    u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y
 		                 -U3*u[(i+2)*NX*NZ+k].y)/U1;
  }// end loop on rows
+ // ROW 1: PEELED (extra fill-in column 4)............................
+ i=1; U1=U[i*3]; U2=U[i*3+1]; U3=U[i*3+2];
+ u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U2*u[(i+1)*NX*NZ+k].x
+                 -U3*u[(i+2)*NX*NZ+k].x-U14*u[(i+3)*NX*NZ+k].x)/U1;
+ u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U2*u[(i+1)*NX*NZ+k].y
+                 -U3*u[(i+2)*NX*NZ+k].y-U14*u[(i+3)*NX*NZ+k].y)/U1;
+ // ROW 0: PEELED (5-point BC row).....................................
+ i=0; U1=U[i*3];
+ u[i*NX*NZ+k].x=(u[i*NX*NZ+k].x-U[1]*u[1*NX*NZ+k].x
+                 -U[2]*u[2*NX*NZ+k].x-U03*u[3*NX*NZ+k].x-U04*u[4*NX*NZ+k].x)/U1;
+ u[i*NX*NZ+k].y=(u[i*NX*NZ+k].y-U[1]*u[1*NX*NZ+k].y
+                 -U[2]*u[2*NX*NZ+k].y-U03*u[3*NX*NZ+k].y-U04*u[4*NX*NZ+k].y)/U1;
 }// END KERNEL TO PERFORM LU DECOMPOSITION of THE CH VAR.................../
 
 
@@ -626,7 +716,7 @@ void setLinear(double *L_h,double *R_h,double *L2h,double *R2h,double*FD_h){
    // Malloc
    CHECK_CUDART(cudaMalloc( &c,NY*sizeof(double)));
    CHECK_CUDART(cudaMalloc(&c2,NY*sizeof(double)));
-   CHECK_CUDART(cudaMalloc(&FD,6*sizeof(double)));
+   CHECK_CUDART(cudaMalloc(&FD,10*sizeof(double)));
    CHECK_CUDART(cudaMalloc( &L,3*NY*sizeof(double)));
    CHECK_CUDART(cudaMalloc( &R,5*NY*sizeof(double)));
    CHECK_CUDART(cudaMalloc(&LH,3*NY*sizeof(double)));
@@ -638,7 +728,7 @@ void setLinear(double *L_h,double *R_h,double *L2h,double *R2h,double*FD_h){
    // CudaMemcpy
 CHECK_CUDART(cudaMemcpy(c,c_h,NY*sizeof(double),cudaMemcpyHostToDevice));
 CHECK_CUDART(cudaMemcpy(c2,c2_h,NY*sizeof(double),cudaMemcpyHostToDevice));
-CHECK_CUDART(cudaMemcpy(FD,FD_h,6*sizeof(double),cudaMemcpyHostToDevice));
+CHECK_CUDART(cudaMemcpy(FD,FD_h,10*sizeof(double),cudaMemcpyHostToDevice));
 CHECK_CUDART(cudaMemcpy(L,L_h,3*NY*sizeof(double),cudaMemcpyHostToDevice));
 CHECK_CUDART(cudaMemcpy(R,R_h,5*NY*sizeof(double),cudaMemcpyHostToDevice));
 CHECK_CUDART(cudaMemcpy(LH,L2h,3*NY*sizeof(double),cudaMemcpyHostToDevice));
