@@ -242,6 +242,10 @@ static __global__ void wraprhc_k(float *rcK,float *cK,float *lcK,
   float c=cK[h], lc=lcK[h], nc=ncK[h], nc_1=ncK_1[h], rc; 
   // Compute the rhs
   rc=float(1.0/float(dt))*c-float(1.0-d_im)*lc/float(Pe)+0.5*(3*nc-nc_1);
+  // P2(d) Phase A: additionally assemble the k=0 rhs in double precision
+  // (k==0 is the real part of Fourier mode (kx=0,kz=0))
+  if(k==0){k0rc[i]=double(c)/(double)dt-double(1.0-d_im)*double(lc)
+             /(double)Pe+0.5*(3.0*double(nc)-double(nc_1));}
   // Record to vector
   rcK[h]=rc;   return;
 }// END KERNEL TO ASSEMBLE THE FULL RHS OF CH............................./
@@ -438,6 +442,7 @@ static __global__ void padBackward_BC_k(float2 *u,float2 *pad){
 /*++++++++++++++++++++++++ INTERNAL FUNCTIONS ++++++++++++++++++++++++++*/
 static vfield u_p, d1u_p, d2u_p, d3u_p, dc_p;
 static float2 *aux1, *aux2, *aux3, *auxBC;
+double *k0rc=NULL;
 static float2 *c_p, *BC_p;
 static float *wint;   // dedicated scratch for the M_int mass diagnostic (c+1)
 static float *wintw;  // same, dy-weighted: (c+1)*dy_i per cell (M_int_w)
@@ -876,6 +881,7 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&aux1,size_pad));
   CHECK_CUDART(cudaMalloc(&aux2,size_pad));  
   CHECK_CUDART(cudaMalloc(&aux3,size_pad)); 
+  CHECK_CUDART(cudaMalloc(&k0rc,NY*sizeof(double)));
   // Allocate auxiliary vectors for the BC's
   size_pad=4*NXP*NZP*sizeof(float2);
   CHECK_CUDART(cudaMalloc(&BC_p,size_pad));
@@ -905,7 +911,8 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(dc_p.x);    cudaFree(dc_p.y);    cudaFree(dc_p.z);
     cudaFree(c_p);       cudaFree(aux3);      cudaFree(y);
     cudaFree(BC_p);      cudaFree(auxBC);     cudaFree(c_pln);
-    cudaFree(wint);      cudaFree(wintw);    cudaFree(wband); return;
+    cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);
+    cudaFree(k0rc); return;
 }// END NONLINEAR DESTROYER............................................../
 
 

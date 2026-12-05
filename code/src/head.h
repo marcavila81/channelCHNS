@@ -217,6 +217,7 @@ void k0_meter_hookA(float2 *c,float2 *nt,float2 *np,float2 *aux2,float2 *rc,
 void k0_meter_hookB(float2 *th,float2 *cnew,float2 *th_BC,float2 *thn_BC,
                     float2 *ch_BC,float2 *chn_BC);
 void k0_meter_destroy(void);
+extern double *k0rc;   // device buffer: k=0 rhs assembled in f64 (P2(d) Phase A)
 
 // INTEGRATE
 void integrate(vfield u,float2 *ch,float Bo,float We,float th_s);

@@ -46,6 +46,7 @@ static double *k0W=0;                  // dy-trapezoid weights
 static double *k0V=0,*k0Q=0,*k0S=0;    // adjoint vectors (time-independent)
 static double *k0B=0,*k0B2=0,*k0B2g=0,*k0Th=0,*k0Cn=0,*k0Cg=0,*k0Tmp=0,*k0Wrk=0;
 static float2 *k0hC=0,*k0hNt=0,*k0hNp=0,*k0hA2=0,*k0hRc=0,*k0hTh=0,*k0hCn=0;
+static double k0hRcD[NY];   // f64 k0 rhs as actually fed to the th solve
 static float2  k0BCt[4],k0BCn[4];      // th/ch wall BC scalars at t and t-1 (b,t)
 static FILE    *k0File=0;
 static long    k0Step=0;
@@ -201,6 +202,7 @@ void k0_meter_init(double *y_h,double *L2_h,double *R2_h,double *FD_h,const char
   fprintf(k0File,"# FD rows: %.15g %.15g %.15g %.15g %.15g %.15g %.15g %.15g %.15g %.15g\n",
           k0FD[0],k0FD[1],k0FD[2],k0FD[3],k0FD[4],
           k0FD[5],k0FD[6],k0FD[7],k0FD[8],k0FD[9]);
+  fprintf(k0File,"# phaseA: k=0 rhs assembled in f64 (k0rc) and fed to the th solve\n");
   printf("\n k=0 budget meter: on (per-step, diag_k0.txt; %s wall rows)\n",
          (k0FD[3]==0.0&&k0FD[4]==0.0)?"3-point fallback":"5-point table");
   return;
@@ -216,6 +218,7 @@ void k0_meter_hookA(float2 *c,float2 *nt,float2 *np,float2 *aux2,float2 *rc,
   k0_strip(k0hNp,np);
   k0_strip(k0hA2,aux2);
   k0_strip(k0hRc,rc);
+  CHECK_CUDART(cudaMemcpy(k0hRcD,k0rc,NY*sizeof(double),cudaMemcpyDeviceToHost));
   k0_scalar(&k0BCt[0],th_BC,0);       k0_scalar(&k0BCt[1],th_BC,(long)NX*NZ);
   k0_scalar(&k0BCt[2],ch_BC,0);       k0_scalar(&k0BCt[3],ch_BC,(long)NX*NZ);
   k0Pending=1; return;
@@ -252,7 +255,7 @@ void k0_meter_hookB(float2 *th,float2 *cnew,float2 *th_BC,float2 *thn_BC,
   // Reference th solve from the ACTUAL GPU rhs strip (real BC extrapolation,
   // same double arithmetic as write_bconCH_k), th rounded to f32 (db2flbuffer)
   for(int i=0;i<NY;i++){
-    double s=0.0; for(int m=0;m<NY;m++){ s+=k0LH[i*NY+m]*(double)k0hRc[m].x; }
+    double s=0.0; for(int m=0;m<NY;m++){ s+=k0LH[i*NY+m]*k0hRcD[m]; }
     k0B[i]=s;
   }
   k0B[0]    =0.5*(3.0*(double)k0BCt[0].x-(double)k0BCn[0].x);

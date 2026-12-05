@@ -575,6 +575,19 @@ static __global__ void mul_LH_k(double2 *rhs,double *LH,float2 *v1){
   rhs[h]=u;
 }// END KERNEL TO PERFORM MULTIPLICATION OF LH*v1........................../
 
+// KERNEL TO OVERWRITE THE k=0 COLUMN OF THE TH RHS WITH LH*(f64 k0 rhs)...../
+static __global__ void wk0rhs_k(double2 *rhs,double *LH,double *k0in){
+  // Indexes
+  int i=blockIdx.x*blockDim.x+threadIdx.x; int au,jleft,jright;
+  if(i>=NY){return;} double2 u; u.x=0.0; u.y=0.0;
+  // Same band limits as mul_LH_k
+  jleft=max(i-1,0)-(i-1);  jright=(i+1)-min(i+1,NY-1);
+  for(int j=jright;j<3-jleft;j++){au=i-1+j-jright+jleft;
+   u.x+=LH[i*3+j]*k0in[au];}
+  // Register: the k=0 mode is real
+  rhs[i*NX*NZ+0]=u; return;
+}// END KERNEL TO OVERWRITE THE k=0 RHS....................................../
+
 // KERNEL TO PERFORM MULTIPLICATION OF LH*v1.............................../
 static __global__ void mul_LHx_k(double2 *rhs,double *LH,float2 *v1,
 		double2 bcon,double2 bco2){
@@ -790,6 +803,9 @@ void LU_th(float2 *th,float2 *rhs,float2 *th_BC,float2 *thn_BC){
   dim3 block,grid; block.x=block_size; grid.x=(NX*NZ+block.x-1)/block.x;
   // Kernel to multiply rhs by L2
   grid.y=NY; mul_LH_k<<<grid,block>>>(arh,LH,rhs);
+  // P2(d) Phase A: k=0 column of the rhs from the f64 assembly
+  {dim3 g2((NY+block.x-1)/block.x,1,1);
+   wk0rhs_k<<<g2,block>>>(arh,LH,k0rc);}
   // Write bcon
   write_bconCH(arh,th_BC,thn_BC);
   // Call the kernel to solve the linear system of equations
