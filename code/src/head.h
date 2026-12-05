@@ -207,7 +207,8 @@ void wrt_rms(vfield d2u,float *flag);
 void wrt_pln(float *c_pln,float *flag,float th_s,float Bo);
 void wrt_diag(float *flag,float We);          // spurious-current diagnostics (file write only)
 void setDiagDir(const char* nme);             // case results folder, set once from main
-void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,float Mplus_wi); // reduced values for the next wrt_diag row
+void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,
+                 float Mplus_wi,float I1s,float I0s,float Mplus_ws); // reduced values for the next wrt_diag row
 
 // K=0 BUDGET METER (measurement only, mod_meter.cu): per-step exact float64
 // attribution of the mass-carrying k=0 mode update -> diag_k0.txt

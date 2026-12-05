@@ -447,6 +447,7 @@ static float2 *c_p, *BC_p;
 static float *wint;   // dedicated scratch for the M_int mass diagnostic (c+1)
 static float *wintw;  // same, dy-weighted: (c+1)*dy_i per cell (M_int_w)
 static float *wband;  // same, dy-weighted, interior band 0.5<y<LY-0.5 only (M_int_w_int)
+static float *wones;  // ones vector for signed cublasSdot reductions
 static float *c_pln;
 static double *y;
 static void calcNonlinear(vfield u,vfield d1u,vfield d2u,vfield d3u,float2 *cK,vfield dc);
@@ -661,11 +662,17 @@ static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfiel
   cublasCheck(cublasSasum(h,N,D,1,&Mplus),"SasumD");
   cublasCheck(cublasSasum(h,N,E,1,&Mplus_w),"SasumE");
   cublasCheck(cublasSasum(h,N,F,1,&Mplus_wi),"SasumF");
+  // Signed (algebraic) reductions over the same arrays, via cublasSdot with a
+  // ones vector: removes the cublasSasum absolute-value ambiguity at |c|>1
+  float I1s=0.0f, I0s=0.0f, Mplus_ws=0.0f;
+  cublasCheck(cublasSdot(h,N,B,1,wones,1,&I1s),"SdotB_signed");
+  cublasCheck(cublasSdot(h,N,C,1,wones,1,&I0s),"SdotC_signed");
+  cublasCheck(cublasSdot(h,N,E,1,wones,1,&Mplus_ws),"SdotE_signed");
   if(!(I0>0.0f) || isnan(I0)){
     fprintf(stderr,"\n ERROR: diag I0 invalid (%g) -- aborting\n",(double)I0);
     exit(1);
   }
-  setDiagVals(umax,sqrtf(I1/I0),I0,Mplus,Mplus_w,Mplus_wi);
+  setDiagVals(umax,sqrtf(I1/I0),I0,Mplus,Mplus_w,Mplus_wi,I1s,I0s,Mplus_ws);
   return;
 }
 
@@ -844,6 +851,11 @@ void nonlinear(vfield u,float2*c,float2*ux,vfield rhs,float2*rhc,float2 *rux
 
 
 
+// KERNEL TO FILL THE ONES VECTOR FOR SIGNED SDOT REDUCTIONS................/
+static __global__ void wsetones_k(float *o,int n){
+  int i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n){o[i]=1.0f;} return;
+}// END KERNEL TO SET ONES................................................../
+
 // SET NONLINEAR........................................................./
 void setNonlinear(double *y_h){
   // Stuff
@@ -891,7 +903,11 @@ void setNonlinear(double *y_h){
   size_pad=NY*NXP*2*NZP*sizeof(float);
   CHECK_CUDART(cudaMalloc(&wint,size_pad));
   CHECK_CUDART(cudaMalloc(&wintw,size_pad));
-  CHECK_CUDART(cudaMalloc(&wband,size_pad));  return;
+  CHECK_CUDART(cudaMalloc(&wband,size_pad));
+  CHECK_CUDART(cudaMalloc(&wones,size_pad));
+  {int N=NY*NXP*2*NZP; dim3 b; b.x=block_size; dim3 g; g.x=(N+b.x-1)/b.x; g.y=1; g.z=1;
+   wsetones_k<<<g,b>>>(wones,N);}
+  return;
 }// END SETTER.........................................................../
 
 
@@ -911,7 +927,7 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(dc_p.x);    cudaFree(dc_p.y);    cudaFree(dc_p.z);
     cudaFree(c_p);       cudaFree(aux3);      cudaFree(y);
     cudaFree(BC_p);      cudaFree(auxBC);     cudaFree(c_pln);
-    cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);
+    cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);    cudaFree(wones);
     cudaFree(k0rc); return;
 }// END NONLINEAR DESTROYER............................................../
 

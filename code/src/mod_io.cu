@@ -239,10 +239,13 @@ void wrt_pln(float *c_pln,float *flag,float th_s,float Bo){
 // State for wrt_diag: case folder (set once from main) + last reduced values
 static char   diag_dir[300]={"\0"};
 static float  diag_umax=0.0f, diag_urms=0.0f, diag_I0=0.0f, diag_I0_ref=0.0f, diag_Mplus=0.0f, diag_Mplus_w=0.0f, diag_Mplus_wi=0.0f;
+static float diag_I1s=0.0f, diag_I0s=0.0f, diag_Mplus_ws=0.0f, diag_I0s_ref=0.0f;
 void setDiagDir(const char* nme){ snprintf(diag_dir,sizeof(diag_dir),"%s",nme); }
-void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,float Mplus_wi){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; }
+void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,
+                 float Mplus_wi,float I1s,float I0s,float Mplus_ws){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; diag_I1s=I1s; diag_I0s=I0s; diag_Mplus_ws=Mplus_ws; }
 // wrt_diag owns ONLY the file write of diag_v_int.txt (append mode, like wrt_ycg).
 // Columns (code units): t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int
+//                       M_int_w_s  Ifrac_s  I0_s  I1_s   (signed _s columns appended)
 // Raw code-unit velocities, no rescaling. We = rho_ref U^2 R/sigma with
 // rho_ref = liquid = 1 (carrier-reference convention).
 // M_int = 0.5*sum(c+1), M_c = sum(c) over the Nphys = NY*NXP*(2*NZP-2)
@@ -252,20 +255,29 @@ void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,float 
 // as the V_drop diagnostic in wycg_k); its time trend is the mass
 // conservation certificate. M_int_w_int is the same dy-weighted phase volume
 // restricted to the interior band 0.5 < y < LY-0.5 (fixed physical band,
-// excludes the wall bands with the bottom-wall pump). Sasum over (c+1) is
-// exact while c >= -1.
+// excludes the wall bands with the bottom-wall pump). The Sasum columns are
+// absolute-value sums (exact while c >= -1, |c|>1 cells read with flipped
+// sign); the _s columns are the signed (algebraic) sums of the same arrays
+// via cublasSdot with a ones vector: M_int_w_s, Ifrac_s, I0_s, I1_s.
+// M_int_w - M_int_w_s = 2 x (dy-weighted undershoot mass below c=-1, code^3).
 void wrt_diag(float *flag,float We){
  char file[512];   float t=flag[1];
  sprintf(file,"%sdiag_v_int.txt",diag_dir);
  if(diag_I0_ref==0.0f && diag_I0>0.0f) diag_I0_ref=diag_I0;   // I0 at first event
+ if(diag_I0s_ref==0.0f && diag_I0s>0.0f) diag_I0s_ref=diag_I0s; // signed I0 at first event
  float Ifrac=(diag_I0_ref>0.0f)? diag_I0/diag_I0_ref : 1.0f;
+ float Ifrac_s=(diag_I0s_ref>0.0f)? diag_I0s/diag_I0s_ref : 1.0f;
  double Nphys=(double)NY*(double)NXP*(double)(2*NZP-2);
  double M_int=0.5*(double)diag_Mplus;
  double M_c=(double)diag_Mplus-Nphys;
  double M_int_w=0.5*(double)diag_Mplus_w*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
  double M_int_w_int=0.5*(double)diag_Mplus_wi*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
+ double M_int_w_s=0.5*(double)diag_Mplus_ws*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
+ double I0_s=(double)diag_I0s;   // raw code units, same convention as internal I0
+ double I1_s=(double)diag_I1s;   // raw code units, same convention as internal I1
  FILE *ptr=fopen(file,"a");
- fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
-         t,diag_umax,diag_urms,Ifrac,M_int,M_c,M_int_w,M_int_w_int);
+ fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
+         t,diag_umax,diag_urms,Ifrac,M_int,M_c,M_int_w,M_int_w_int,
+         M_int_w_s,Ifrac_s,I0_s,I1_s);
  fclose(ptr); return;
 }// END WRITE DIAG......................................................../
