@@ -28,25 +28,31 @@ static __global__ void calcNonlinear_k(float*uxK,float *uyK,float *uzK,
   // Write dc
   float dcdx=dcx[h],   dcdy=dcy[h],  dcdz=dcz[h];
   // Write Hx, Hy, Hz, HT
-  float omx, omy, omz, Hx, Hy, Hz, Mx, My, Mz;
+  float Hx, Hy, Hz, Mx, My, Mz;
   // Rho factor
   float rh_fc=1.0+0.5*(rho_r-1.0)*(c+1);
   // Buoyancy force! No gravity
   float buoy =-0.5*(rho_r-1.0)*(c+1)/(float(Fr)*float(Fr));
-  // Mu factor
-  float mu_fc=0.5*(mu_r-1.0)*(c+1)/float(Re); 
-  // 0.Compute Omegas
-  omx=dyuz-dzuy;    omy=dzux-dxuz;                     omz=dxuy-dyux;
+  // Factor of the viscosity gradient: d(mu)/dc = 0.5*(mu_r-1)/Re
+  // (the mu(c)-Laplacian(u) piece keeps its own factor in calcNL_NSE_Vc_k)
+  float dmu_fc=0.5*(mu_r-1.0)/float(Re);
   // 1.Compute the Hx, Hy, Hz for the matched case
-  Hx=uy*omz-uz*omy; Hy=uz*omx-ux*omz;  Hz=ux*omy-uy*omx;
+  //    Advective form -(u.grad)u (Dani, 2026-12) instead of the rotational
+  //    u x omega: identical for matched density, where the difference
+  //    -rho*grad(|u|^2/2) is a pure gradient absorbed by the pressure
+  //    elimination; for variable density it restores the missing
+  //    dynamic-pressure term -grad(rho) x grad(|u|^2/2) at the interface.
+  Hx=-ux*dxux-uy*dyux-uz*dzux; 
+  Hy=-ux*dxuy-uy*dyuy-uz*dzuy; 
+  Hz=-ux*dxuz-uy*dyuz-uz*dzuz; 
   // 2.Compute the Hx, Hy, Hz for the variable density case
   Hx=rh_fc*Hx;      Hy=rh_fc*Hy+buoy;  Hz=rh_fc*Hz; 
-  // 3. Compute the variable viscosity terms (donot multiply by mu_fc)
+  // 3. Compute the variable viscosity terms (donot multiply by dmu_fc)
   Mx=    dcdx*2*dxux   + dcdy*(dyux+dxuy) + dcdz*(dzux+dxuz); 
   My= dcdx*(dyux+dxuy) +   dcdy*2*dyuy    + dcdz*(dyuz+dzuy);
   Mz= dcdx*(dzux+dxuz) + dcdy*(dyuz+dzuy) +   dcdz*2*dzuz   ;
   // Save to dx.. structure
-  d1ux[h]=Hx+mu_fc*Mx; d1uy[h]=Hy+mu_fc*My; d1uz[h]=Hz+mu_fc*Mz;   return;
+  d1ux[h]=Hx+dmu_fc*Mx; d1uy[h]=Hy+dmu_fc*My; d1uz[h]=Hz+dmu_fc*Mz;   return;
 }// END KERNEL TO CALC NONLINEAR........................................../
 
 // KERNEL TO CALC NONLINEAR TERM OF THE NSE WITH CH TERM................../
