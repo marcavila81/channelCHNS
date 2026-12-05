@@ -91,21 +91,16 @@ int main(int argc, const char* argv[]){
  // and Delta rho = (1-rho_r). Hence Bo = (1-rho_r)*Rad^2*We/Fr^2.
  float We = (rho_r==1.0) ? float(WE_REF)
               : Bo*float(Fr)*float(Fr)/(float(1.0-rho_r)*float(Rad)*float(Rad));
- // Startup guards: fail fast on singular capillary scaling, immediately
- // after We is computed from Bo, before any IC allocation or stepping.
- if(rho_r <= 0.0 || rho_r >= 1.0){
-   fprintf(stderr,"\n ERROR: rho_r = %g must be in (0,1): at rho_r=1 the Bo->We "
-           "conversion divides by zero (matched density needs a different "
-           "velocity scale, not this Fr=1 scaling). Aborting.\n",(double)rho_r);
-   exit(EXIT_FAILURE);
- }
+ // Guard: We must be positive. Under the rho_r<=1 convention this is
+ // automatic for any Bo>0; We<=0 aborts (We<0 = negative surface tension,
+ // We=0 = singular 1/(Cn*We), e.g. Bo=0 with rho_r<1).
  if(We <= 0.0f){
-   fprintf(stderr,"\n ERROR: We = %g <= 0 (Bo = %g, rho_r = %g, Rad = %g): the "
-           "surface-tension term ~1/(Cn*We) is singular (Bo=0 is infinite "
-           "surface tension in this scaling, not buoyancy-off). Aborting "
-           "before any stepping.\n",
-           (double)We,(double)Bo,(double)rho_r,(double)Rad);
-   exit(EXIT_FAILURE);
+   fprintf(stderr,"\n ERROR: We=%g <= 0 from Bo=%g, rho_r=%g: the surface-tension "
+           "term ~1/(Cn*We) is singular at We=0 (Bo=0 with rho_r<1 is infinite "
+           "surface tension, not buoyancy-off); check the rho_r<=1 convention "
+           "and the sign of Bo in '%s'\n",
+           (double)We,(double)Bo,(double)rho_r,fname);
+   exit(1);
  }
  printf("\n Case: th_s=%03.2f  Bo=%02.2f (physical)  We=%.6f (Weber slot)\n",th_s,Bo,We);
  printf(" Run: t_tot=%f  dt_mp=%f dt_rms=%f dt_pln=%f dt_bin=%f\n",t_tot,dt_mp,dt_rms,dt_pln,dt_bin);
