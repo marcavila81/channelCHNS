@@ -109,7 +109,9 @@ extern char OUT[300];   // output directory (trailing slash), default "output/"
 
 /*+++++++++++++++++++++++++++ IN&OUT PARAMETERS +++++++++++++++++++++++*/
 // Restart 
+#ifndef restart
 #define restart 0           // >0 will try to read *_s.bin files
+#endif
 
 /*++++++++++++++++++++++++ INTEGRATOR PARAMETERS ++++++++++++++++++++++*/
 #define d_im  1.0           // implicit parameter
