@@ -1,0 +1,14 @@
+# channelCHNS run info
+# date (UTC)   : Sun Dec  6 21:27:21 2026
+# host         : zarm-b200.exc.uni-bremen.de
+# code version : 05ebfee
+# Nphys        : 1720602 (NY*NXP*(2*NZP-2) physical cells in the diag reductions)
+# grid         : NY=129 NX=78 NZ=39 (NXP=117 NZP=58), domain LX=3 LY=5 LZ=3
+# integrator   : dt=0.0005 t_tot=1 d_im=1
+# parameters   : Cn=0.05 Re=10 Fr=1 rho_r=0.95 mu_r=1 WE_REF=1 Rad=1
+# case         : th_s=54 Bo=0.5021 (physical) We=10.042 (Weber slot)
+# output rates : dt_mp=0.05 dt_rms=0.05 dt_pln=0.25 dt_bin=50
+# columns of the ycg file:
+#   t      : time
+#   <y>_cg : center-of-gravity height of the drop (c>=0 region)
+#   V_drop : drop volume, indicator c>=0 (code units)

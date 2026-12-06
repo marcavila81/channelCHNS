@@ -1,0 +1,13 @@
+{
+  "case": "case2_yl_equilibrium_fast",
+  "t_end": 0.75,
+  "metrics": {
+    "landmark_drift_max": 0.005772520148975779,
+    "volume_rel_drift_abs": 0.016663787475346338,
+    "cg_abs_drift": 0.0026329749999999263,
+    "umax_cap": 0.0321419612,
+    "u_int_rms_cap": 0.00523726968,
+    "Ifrac_settled_slope_per10t": 0.5235237357227563
+  },
+  "oracle_pass": false
+}
