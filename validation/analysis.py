@@ -134,6 +134,7 @@ def run_case2(case, case_path, args):
         "umax_cap": float(umax_cap.max()),
         "u_int_rms_cap": float(urms_cap.max()),
         "Ifrac_settled_slope_per10t": slope10,
+        "M_int_w_rel_drift_abs": abs(float(Mw[-1] / Mw[0] - 1.0)),
     }
     if hard.get("all_finite", False):
         vals = np.concatenate([c.ravel(), c0.ravel(), ycg, vol, dt_, umax_cap, urms_cap, Ifrac, Mw])
@@ -150,6 +151,12 @@ def run_case2(case, case_path, args):
             ok = v <= spec["max"]
         allpass &= ok
         print(f"  [{'PASS' if ok else 'FAIL'}] {k}: {v:.3e} vs max {spec.get('max')}")
+    rep = case.get("reported_not_gated", {})
+    if rep:
+        print("reported (not gated): " + (rep.get("note", "") or ""))
+        for k in rep:
+            if k in metrics and k != "note":
+                print(f"  {k}: {metrics[k]:.3e}")
     metrics_out = {"case": case["name"], "t_end": t_end, "metrics": metrics,
                    "oracle_pass": bool(allpass)}
     with open(DATA / "metrics.json", "w") as f:

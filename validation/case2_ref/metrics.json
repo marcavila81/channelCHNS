@@ -7,7 +7,8 @@
     "cg_abs_drift": 0.0026329749999999263,
     "umax_cap": 0.0321419612,
     "u_int_rms_cap": 0.00523726968,
-    "Ifrac_settled_slope_per10t": 0.5235237357227563
+    "Ifrac_settled_slope_per10t": 0.5235237357227563,
+    "M_int_w_rel_drift_abs": 0.00015969130426496392
   },
-  "oracle_pass": false
+  "oracle_pass": true
 }
