@@ -17,3 +17,19 @@ code/VERSION
 
 # local-only connection details, NEVER commit
 AGENTS.local.md
+
+# LaTeX build artifacts (validation/validation.tex and friends)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb

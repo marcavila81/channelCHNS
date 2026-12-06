@@ -1,0 +1,308 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+
+\title{Validation Case 1:\\ Static Sessile Drop at Zero Bond Number\\ \large ($\theta_s = 50^\circ$, matched densities)}
+\author{Marc \`{A}vila \\ \small prepared with the assistance of Vibe (Mistral AI)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Purpose and scope}
+
+This document describes \texttt{case1\_static\_cap\_th50\_Bo0.json}, the full
+static validation case of channelCHNS. It explains the physics of the test,
+the exact reference solution used as an oracle, precisely what the case
+certifies, and, equally important, what it does not certify. The how-to-run
+instructions are in \texttt{README.md}; this document is about the test
+itself.
+
+Two companion validation cases are specified separately: a static
+Young--Laplace sessile bubble at finite Bond number (buoyancy, hydrostatics,
+equilibrium shape family) and a dynamic bubble detachment and rise case
+(variable-density coupling, terminal velocity). Those cases cover the
+physics that this one deliberately switches off.
+
+\section{Physical setting and scales}
+
+The case runs at matched fluid properties, $\rho_r = \mu_r = 1$. Under the
+code convention this has two consequences (see \texttt{main.cu}): the
+buoyancy source vanishes identically and the physical Bond number is forced
+to $Bo = 0$, and the internal Weber (capillary) slot takes its reference
+value $We = WE_{REF} = 1$. Lengths are in units of the initial drop
+volume-radius $Rad = 1$, so in code units
+\begin{equation}
+\sigma = \frac{1}{We} = 1, \qquad
+U_{cap} = \frac{1}{\sqrt{We}} = 1, \qquad
+\mu_l = \frac{1}{Re} = \frac{1}{50}.
+\end{equation}
+At $We = 1$ the capillary velocity and the code velocity unit coincide, so
+all reported velocities are simultaneously code and capillary-inertial
+quantities.
+
+The order parameter $c$ separates the two phases ($c = +1$ inside the drop,
+$c = -1$ outside) with equilibrium interface profiles
+$c = \tanh\!\big(d/(\sqrt{2}\,Cn)\big)$ in the signed normal distance $d$,
+at Cahn number $Cn = 0.025$. The Cahn--Hilliard equation is advanced by the
+stabilized semi-implicit scheme with Peclet number $Pe = 3/Cn$ (Magaletti
+et al.\ convention). Gravity plays no role in this case.
+
+The wall ($y = 0$) imposes the contact angle $\theta_s = 50^\circ$ through
+the geometric wetting condition of Ding--Spelt type
+\begin{equation}
+\frac{\partial c}{\partial n}\bigg|_{wall}
+\;=\; \frac{\sqrt{2}}{2}\,(1 - c^2)\,\frac{\cos\theta_s}{Cn},
+\end{equation}
+applied at both walls; the top wall is inactive in this case because the
+interface never reaches it. The $x$ and $z$ directions are periodic.
+
+\section{Theoretical oracle: the spherical cap}
+
+With $Bo = 0$ the equilibrium interface is a constant-mean-curvature
+surface: a spherical cap that meets the wall at the imposed angle. The
+initial condition already seeds the analytic cap for $\theta_s = 50^\circ$,
+so the case is a stationarity test: the run certifies that the wetting
+boundary condition and the capillary equilibrium hold the drop on the
+analytic shape (or relax it back to it), it does not test the approach from
+an arbitrary initial shape.
+
+The convention for $\theta_s$ is the angle measured through the drop phase,
+between the wall and the interface, in the vertical plane. $\theta_s =
+90^\circ$ is a hemisphere; $\theta_s < 90^\circ$ gives a cap larger than a
+hemisphere. The same convention is used by the seed construction, the
+wetting boundary condition, and the analyzer, so a convention mismatch
+anywhere in that chain shows up directly in the measured angle.
+
+With $\psi = \theta_s - 90^\circ$, $s = \sin\psi$, $f = 1 - s$ and $Rad =
+1$, the analytic cap is
+\begin{equation}
+R_d = Rad\left(\frac{2}{f^2 (3 - f)}\right)^{1/3}, \qquad
+h_g = -R_d\, s, \qquad
+x_c = \sqrt{R_d^2 - h_g^2}, \qquad
+h_{max} = h_g + R_d,
+\end{equation}
+where $R_d$ is the radius of the generating sphere, $h_g$ the height of its
+center above the wall, $x_c$ the contact radius and $h_{max}$ the apex
+height. Its volume is exactly half the reference sphere volume,
+$V_{cap} = \tfrac{2\pi}{3} Rad^3$.
+
+For $\theta_s = 50^\circ$:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Quantity & Symbol & Value (code units) \\
+\midrule
+Generating sphere radius & $R_d$ & $0.817347$ \\
+Sphere center height & $h_g$ & $0.525380$ \\
+Contact radius & $x_c$ & $0.626124$ \\
+Apex height & $h_{max}$ & $1.342727$ \\
+Cap volume & $V_{cap}$ & $2.094395$ \\
+Interface thickness ($c = \pm0.9$) & $\sim 2\sqrt{2}\,Cn$ & $0.071$ ($\approx 3.6$ mid-domain cells) \\
+\bottomrule
+\end{tabular}
+\caption{Analytic spherical cap oracle for $\theta_s = 50^\circ$. The
+cap occupies a compact region of the $5^3$ domain (contact radius
+$0.63$), so periodic-image interaction is small and absorbed into the
+acceptance bands.}
+\end{table}
+
+\section{What the case certifies}
+
+Each item below is bound to a metric computed by \texttt{analysis.py} and
+checked against the oracle in the case JSON. Exit code 0 means all oracle
+bands passed.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{4.6cm}p{3.1cm}p{7.2cm}}
+\toprule
+Metric & Oracle band & Certifies \\
+\midrule
+\texttt{contact\_angle\_circle\_fit\_deg} & $50 \pm 1^\circ$ &
+The geometric wetting condition imposes the target angle at equilibrium.
+Because seed, boundary condition and analyzer share one convention, this
+also certifies convention consistency end-to-end. \\
+\texttt{circle\_L2\_over\_hmax} & $\le 2\times10^{-3}$ &
+The equilibrium shape is the analytic cap: the $c = 0$ contour lies on the
+theoretical circle to $0.2\%$ of the apex height. Certifies the
+thin-interface capillary equilibrium at $Cn = 0.025$. \\
+\texttt{umax\_cap} & $\le 0.05$ &
+Spurious (parasitic) currents stay bounded. The exact equilibrium has
+$u \equiv 0$, so any velocity is numerical; the band sets the acceptable
+level. At $We = 1$ the capillary-scaled and raw values coincide. \\
+\texttt{u\_int\_rms\_cap} & $\le 0.01$ &
+The same, for the interface-localized r.m.s.\ velocity
+(weighted by $(1-c^2)$, independent of the volume ratio). \\
+\texttt{Ifrac\_abs\_max}, \texttt{Ifrac\_abs\_drift\_settled} & $\le 0.02$ &
+Interface integrity: the transition region $\int(1-c^2)$ does not grow
+secularly; the bulk phases stay saturated at $c = \pm 1$. \\
+\texttt{volume\_rel\_drift\_abs} & $\le 0.01$ &
+Volume bookkeeping: the (wall-normal-weighted) drop volume is stable over
+the full run of 4004 steps. \\
+\texttt{cg\_abs\_drift} & $\le 10^{-3}$ &
+Translational stationarity: the drop does not migrate along the wall. \\
+\bottomrule
+\end{tabular}
+\caption{Oracle bands and their meaning. The bands are properties of the
+case definition and are independent of the reference values (Section
+\ref{sec:running}).}
+\end{table}
+
+In addition, the run must pass hard checks: exit code 0, all expected
+output files present, and all field and diagnostic values finite (a NaN
+anywhere fails the case before metrics are computed).
+
+\section{What the case does not test}
+
+This section is part of the specification, not a disclaimer: each item is
+a physics area that this case is blind to by construction, and is covered
+by a companion case or not at all.
+
+\begin{itemize}
+\item \textbf{Buoyancy and hydrostatics.} With $\rho_r = 1$ and $Bo = 0$,
+the entire gravity chain of the code (the $Bo \to We$ conversion, the
+Froude number, the buoyancy source, the density stratification of the
+equilibrium) is inert. No Young--Laplace physics is exercised. A regression
+in the buoyancy term passes this case.
+\item \textbf{Variable-density and variable-viscosity coupling.} At matched
+properties the two-phase momentum coupling terms (density and viscosity
+gradients across the interface, the dynamic-pressure contribution of the
+convective term) are identically zero. The case cannot detect a regression
+in any of them.
+\item \textbf{Nonlinear advection and time accuracy.} The equilibrium
+velocity is at spurious-current level ($\sim 2.6\%$ of the capillary
+velocity unit in the reference run), so the nonlinear term is essentially
+unexcited. The case says nothing about the convective scheme or about
+time accuracy of transient dynamics.
+\item \textbf{Dynamic wetting.} The contact line is stationary at
+equilibrium. Moving-contact-line behavior and any dynamic contact-angle
+lag are not tested.
+\item \textbf{Convergence.} One grid, one $Cn$, one $dt$ are certified. The
+case proves correctness at this configuration, not $dt$-, $Cn$- or
+grid-independence. The companion sanity case is a coarse-grid regression
+check with deliberately loose bands; it is not a convergence study.
+\item \textbf{CH parameter dependence.} $Pe = 3/Cn$ and the semi-implicit
+stabilization constant are sampled at a single $Cn$.
+\item \textbf{Far-field boundaries.} $x$ and $z$ are periodic over the
+$5^3$ domain; the interaction with periodic images is small (the cap is
+compact) but not zero, and is included in the acceptance bands.
+\end{itemize}
+
+One numerical property should be kept in mind when tightening bands: the
+field transforms and the bulk of the arithmetic pipeline are single
+precision (float32), which sets a floor on the achievable volume and
+indicator stability. The current bands sit comfortably above that floor.
+
+\section{Numerical configuration}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llll}
+\toprule
+Grid & $NY \times NX \times NZ$ & $257 \times 256 \times 129$ & Chebyshev in $y$ \\
+Domain & $LX \times LY \times LZ$ & $5 \times 5 \times 5$ & code units \\
+Cahn number & $Cn$ & $0.025$ & \\
+Reynolds number & $Re$ & $50$ & \\
+Time step & $dt$ & $5\times10^{-5}$ & 4004 steps \\
+Run length & $t_{tot}$ & $0.2002$ & \\
+Ratios & $\rho_r,\ \mu_r$ & $1,\ 1$ & matched \\
+Case inputs & $\theta_s,\ Bo$ & $50^\circ,\ 0$ & runtime \\
+\bottomrule
+\end{tabular}
+\caption{Case 1 configuration (see the case JSON for the authoritative
+list, including output intervals).}
+\end{table}
+
+\section{Running the case and reference outputs}
+\label{sec:running}
+
+Run instructions and the analysis pipeline are described in
+\texttt{README.md} (\texttt{run\_case.py} builds \texttt{case.in}, runs the
+binary, and calls \texttt{analysis.py}, which prints each metric with
+PASS/FAIL and writes \texttt{metrics.json} plus the plots). The analyzer
+also prints the signed delta of each metric against the committed
+reference values. Those reference values are deliberately not reproduced in
+this document: they live in the \texttt{reference} directory
+(\texttt{metrics.json}) together with the outputs of the reference run
+(\texttt{ycg.txt}, \texttt{diag\_v\_int.txt}, \texttt{run\_info.txt} and
+the figures below), and they are tied to the code version stamped in
+\texttt{reference/run\_info.txt}. The oracle bands of Section 4, in
+contrast, are part of the case definition and do not move when the
+reference is refreshed.
+
+The sanity variant \texttt{sanity\_th50\_Bo0\_coarse.json} runs the same
+physics seconds-fast on a coarse grid ($NY = 65$, $Cn = 0.05$, $dt =
+10^{-4}$, short $t_{tot}$) with loose bands; it is a smoke test for solver
+changes, not a validation.
+
+\section{Figures}
+
+The figures below are the committed reference outputs of the case; the
+analyzer regenerates equivalents for every run.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{reference/phasefield_colormap.png}
+\caption{Final phase field $c$ with the theoretical circle (black) and the
+theoretical contact angle rays (dashed) overlaid. A correct run has the
+$c = 0$ contour lying on the circle and leaving the wall along the rays.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{reference/ycg_timeseries.png}
+\caption{Center-of-gravity height (left) and normalized drop volume
+(right) over the run. Both must be stationary: the oracle bounds their
+total drift.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{reference/diag_spurious_currents.png}
+\caption{Spurious-current diagnostics: maximum velocity, interface-local
+r.m.s.\ velocity (both capillary-scaled; identical to code units here),
+and the interface-integrity indicator $I_0/I_0(t_0)$, which must stay
+within its band and settle.}
+\end{figure}
+
+\appendix
+
+\section{Metric definitions}
+
+All definitions are as implemented in \texttt{analysis.py}; the plane cuts
+\texttt{pln\_*.bin} are the $x$--$y$ mid-$z$ planes of the final field.
+
+\begin{itemize}
+\item \emph{Interface.} The $c = 0$ contour is extracted column-wise in $y$
+by locating the sign change and linearly interpolating $c$ between the two
+bracketing rows.
+\item \emph{Contact angle.} A least-squares circle
+$x^2 + y^2 = a\,x + b\,y + c_0$ is fitted to the contour over $|x| \le
+x_c$; with fitted center $(a/2, b/2)$ and radius $R$, the angle is
+$\theta = \arctan\!\big(x_c^{fit}/y_0^{fit}\big)$, measured through the
+drop. The fit is macroscopic: it is insensitive to the $O(Cn)$ rounding of
+the profile in the wall-adjacent cells.
+\item \emph{Shape deviation.} $L_2$ distance between the contour and the
+theoretical circle over $|x| \le x_c$, normalized by $h_{max}$.
+\item \emph{Velocities.} From the diagnostic time series
+(\texttt{diag\_v\_int.txt}): the domain maximum of $|u|$ on the physical
+grid and the interface-local r.m.s.\ weighted by $(1 - c^2)$, both in
+capillary-scaled units; the reported metric is the maximum over the run.
+\item \emph{Interface integrity.} $I_0 = \int (1 - c^2)\,dV$;
+$\mathrm{Ifrac} = I_0/I_0(t_0)$. The reported metrics are the maximum
+absolute deviations of $\mathrm{Ifrac}$ from 1, over the full run and over
+the settled window (second half of the run).
+\item \emph{Volume and centroid.} From \texttt{ycg.txt}: the drop volume is
+the wall-normal-weighted (Chebyshev) integral over the indicator region
+$c \ge 0$, and the centroid height is its $y$-moment. The reported metrics
+are the absolute end-to-end relative volume drift and centroid drift.
+\end{itemize}
+
+\end{document}
