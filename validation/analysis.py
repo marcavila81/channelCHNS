@@ -150,7 +150,8 @@ def main():
 
     # ---------- spurious-current diagnostics ----------
     diag_file = DATA / "diag_v_int.txt"
-    dt_, umax_cap, urms_cap, Ifrac = np.loadtxt(diag_file, unpack=True)
+    _D = np.loadtxt(diag_file)          # cols 1-4 are t, umax, u_int_rms, Ifrac in every diag layout
+    dt_, umax_cap, urms_cap, Ifrac = _D[:, 0], _D[:, 1], _D[:, 2], _D[:, 3]
     fig, ax = plt.subplots(1, 3, figsize=(15, 4))
     ax[0].semilogy(dt_, umax_cap, "o-")
     ax[0].set_xlabel("t"); ax[0].set_ylabel(r"$u_{max}\sqrt{We}$"); ax[0].set_title("umax_cap")

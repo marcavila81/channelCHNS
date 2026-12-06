@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""YL initial-condition generator (case2): build ch_s.bin / ux_s.bin / uy_s.bin /
+uz_s.bin for -Drestart=1 from the axisymmetric Young-Laplace member at a target
+volume, plus case2_yl_profile.txt and case2_ygrid.txt.
+
+Layout (mirrors the code exactly):
+  - physical padded real grid per row i: A[ix, l], ix in [0,NXP), l in [0,2*NZP-2),
+    x = LX*(ix/NXP - 0.5), z = LZ*(l/(2*NZP-2) - 0.5), y_i = LY/2*(1-cos(pi*i/(NY-1)))
+    (same as add_drop_k).
+  - fftForward = cuFFT R2C rank-2 over dims {NXP, 2*NZP-2}: only the LAST (z)
+    dimension is R2C-halved; the x dimension gets a full complex FFT. numpy:
+    F = rfft(fft(A, axis=1), axis=2), then normalize by 1/(NXP*(2*NZP-2)).
+    (Verified empirically against ch0.bin of a 1-step run: max abs err 1.3e-4
+    = float32 storage rounding.)
+  - padBackward packs ch[h], h = i*NX*NZ + mx*NZ + mz, from pad[hp],
+    hp = i*NXP*NZP + ip*NZP + kp, ip = mx (mx<NX/2) else NXP+(mx-NX),
+    kp = mz; ch entries with mx==NX/2 or mz==NZ-1 are zeroed.
+  - ch_s.bin = NY*NX*NZ float2, little-endian, (real, imag) interleaved.
+
+Signed distance to the YL surface uses the local-normal approximation
+d = (r - r_s(y)) * cos(alpha(y)) with alpha the member interface slope; the
+O(slope^2) remainder is relaxed by the stationarity run.
+
+YL member machinery is imported from p2c_meter/compare_YL_v5.py.
+"""
+import argparse, hashlib, json, math, os, struct, sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "p2c_meter"))
+import compare_YL_v5 as v5  # yl_member_at_volume, member_interp, REF
+
+
+def yl_member_code(case_deg, V_lam, sB):
+    """Member at volume V_lam (lambda^3); returns (mh_code, r_at_code, mem)."""
+    mem = v5.yl_member_at_volume(case_deg, V_lam)
+    mh_lam, r_at_lam = v5.member_interp(mem)
+    def r_at_code(h_code):
+        return r_at_lam(h_code / sB) * sB
+    return mh_lam * sB, r_at_code, mem
+
+
+def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir):
+    NXP = NX + NX // 2
+    NZP = NZ + NZ // 2
+    sB = Rad / math.sqrt(Bo)          # lambda in code units
+    mh_code, r_at, mem = yl_member_code(case_deg, V_lam_target, sB)
+    V_code = mem["V"] * sB**3
+    print(f"member: V={mem['V']:.6f} lam^3 = {V_code:.6f} code^3 (target {V_lam_target:.4f} lam^3); "
+          f"h={mem['h']*sB:.4f} r0={mem['r0']*sB:.4f} code")
+
+    # grids
+    y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1))) for i in range(NY)])
+    ix = np.arange(NXP); x = LX * (ix / NXP - 0.5)
+    l = np.arange(2 * NZP - 2); z = LZ * (l / (2 * NZP - 2) - 0.5)
+    X, Z = np.meshgrid(x, z, indexing="ij")      # (NXP, 2NZP-2)
+    R = np.hypot(X, Z)
+
+    # physical c per y-row; liquid (drop) is c=+1 INSIDE, i.e. r < r_s(y)
+    A = np.empty((NY, NXP, 2 * NZP - 2), dtype=np.float64)
+    for i, yi in enumerate(y):
+        rs = r_at(yi) if yi < mh_code else 0.0     # member radius at this height (code)
+        eps = 1e-4 * mh_code
+        if 0 < yi < mh_code:
+            slope = (r_at(yi + eps) - r_at(yi - eps)) / (2 * eps)
+            alpha = math.atan(slope)
+        else:
+            alpha = 0.0
+        d = (rs - R) * math.cos(alpha)             # signed distance, positive inside
+        A[i] = np.tanh(d / (math.sqrt(2.0) * Cn))
+
+    # forward FFT: full complex FFT over x (NXP), R2C over the last (z) dim
+    # -> (NY, NXP, NZP); cuFFT plan n={NXP, 2*NZP-2} R2C, then their normalize
+    # by 1/(NXP*(2*NZP-2)). numpy forward transforms are unnormalized.
+    F = np.fft.rfft(np.fft.fft(A, axis=1), axis=2)  # (NY, NXP, NZP), unnormalized
+    F /= (NXP * (2 * NZP - 2))
+    ch = np.zeros((NY, NX, NZ), dtype=np.complex128)
+    for mx in range(NX):
+        ip = mx if mx < NX // 2 else NXP + (mx - NX)
+        for mz in range(NZ):
+            if mx == NX // 2 or mz == NZ - 1:
+                continue                           # zeroed by padBackward_k
+            ch[:, mx, mz] = F[:, ip, mz]
+    chf = ch.reshape(-1)
+    buf = np.empty(2 * chf.size, dtype=np.float32)
+    buf[0::2] = chf.real.astype(np.float32)
+    buf[1::2] = chf.imag.astype(np.float32)
+
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "ch_s.bin"), "wb") as f:
+        f.write(buf.tobytes())
+    zero = np.zeros(2 * NY * NX * NZ, dtype=np.float32)
+    for nm in ("ux_s.bin", "uy_s.bin", "uz_s.bin"):
+        with open(os.path.join(outdir, nm), "wb") as f:
+            f.write(zero.tobytes())
+
+    # profile polyline (r, height above wall) in code units, from the member
+    mh_lam, r_at_lam = v5.member_interp(mem)
+    with open(os.path.join(outdir, "case2_yl_profile.txt"), "w") as f:
+        f.write("# r height_above_wall (code units); YL member at V=%.6f lam^3\n" % mem["V"])
+        for hL in np.linspace(0, mh_lam, 400):
+            f.write("%.10f %.10f\n" % (r_at_lam(hL) * sB, hL * sB))
+    with open(os.path.join(outdir, "case2_ygrid.txt"), "w") as f:
+        f.write("# Chebyshev y values, LY/2*(1-cos(pi*i/(NY-1)))\n")
+        for i in range(NY):
+            f.write("%.10f\n" % y[i])
+
+    sha = hashlib.sha256(open(os.path.join(outdir, "ch_s.bin"), "rb").read()).hexdigest()
+    print(f"wrote {outdir}/ch_s.bin ux_s.bin uy_s.bin uz_s.bin case2_yl_profile.txt case2_ygrid.txt")
+    print(f"sha256(ch_s.bin) = {sha}")
+    return {"sha256_ch_s": sha, "V_code": V_code, "sB": sB, "member_V_lam": mem["V"],
+            "h_code": mem["h"] * sB, "r0_code": mem["r0"] * sB}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--NY", type=int, required=True)
+    ap.add_argument("--NX", type=int, required=True)
+    ap.add_argument("--NZ", type=int, required=True)
+    ap.add_argument("--LX", type=float, required=True)
+    ap.add_argument("--LY", type=float, required=True)
+    ap.add_argument("--LZ", type=float, required=True)
+    ap.add_argument("--Cn", type=float, required=True)
+    ap.add_argument("--th_s", type=float, default=54.0)
+    ap.add_argument("--Bo", type=float, default=0.5021)
+    ap.add_argument("--Rad", type=float, default=1.0)
+    ap.add_argument("--V_lam", type=float, default=0.7520, help="target member volume in lambda^3")
+    ap.add_argument("--outdir", required=True)
+    a = ap.parse_args()
+    info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad, a.V_lam, a.outdir)
+    with open(os.path.join(a.outdir, "ic_info.json"), "w") as f:
+        json.dump(info, f, indent=2)
+
+
+if __name__ == "__main__":
+    main()
