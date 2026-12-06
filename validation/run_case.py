@@ -5,10 +5,10 @@ Steps: write case.in from the case JSON, (optionally) run the binary in
 --workdir, then run analysis.py on the output directory and report PASS/FAIL.
 
 Examples:
-    python run_case.py case1_static_cap_th50_Bo0.json --workdir /scratch/run1
-    python run_case.py sanity_th50_Bo0_coarse.json --workdir /scratch/sanity \
+    python run_case.py case1_static_cap/case1_static_cap_th50_Bo0.json --workdir /scratch/run1
+    python run_case.py case1_static_cap/sanity_th50_Bo0_coarse.json --workdir /scratch/sanity \
         --build-flags "-DNY=65 -DNX=64 -DNZ=33 -DCn=0.05 -Ddt=1e-4"
-    python run_case.py case1_static_cap_th50_Bo0.json --dry-run   # only write case.in
+    python run_case.py case1_static_cap/case1_static_cap_th50_Bo0.json --dry-run   # only write case.in
 """
 import argparse
 import json

@@ -1,7 +1,7 @@
 {
   "name": "case1_static_cap_th50_Bo0",
   "description": "Static sessile drop (matched densities rho_r=1 -> Bo forced to 0) at contact angle 50 deg on the standard grid. Validates: interface sits on the theoretical spherical cap, contact angle recovered by a circle fit, spurious currents small, mass/interface indicators stable. Reference metrics measured on zarm-b200 (B200, CUDA 13) with code commit stamped in reference/run_info.txt.",
-  "binary": "../code/wnCH_NS",
+  "binary": "../../code/wnCH_NS",
   "build_flags": "",
   "runtime_input": {
     "th_s": 50.0,

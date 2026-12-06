@@ -1,7 +1,7 @@
 {
   "name": "sanity_th50_Bo0_coarse",
-  "description": "Fast smoke test for solver tweaks: coarse grid, larger Cn, larger dt, short run (target: seconds on one GPU). Build with the given flags: make -C ../code FLAGS='-DNY=65 -DNX=64 -DNZ=33 -DCn=0.05 -Ddt=1e-4'. Oracle is loose: it must catch breakage/NaN/regressions, not measure accuracy.",
-  "binary": "../code/wnCH_NS",
+  "description": "Fast smoke test for solver tweaks: coarse grid, larger Cn, larger dt, short run (target: seconds on one GPU). Build with the given flags: make -C ../../code FLAGS='-DNY=65 -DNX=64 -DNZ=33 -DCn=0.05 -Ddt=1e-4'. Oracle is loose: it must catch breakage/NaN/regressions, not measure accuracy.",
+  "binary": "../../code/wnCH_NS",
   "build_flags": "-DNY=65 -DNX=64 -DNZ=33 -DCn=0.05 -Ddt=1e-4",
   "runtime_input": {
     "th_s": 50.0,

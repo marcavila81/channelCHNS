@@ -1,0 +1,26 @@
+P2(e) pln undershoot analysis (offline; float32 decode exact, sums in f64)
+grid: NY=257 NXP=384, y_i=2.5*(1-cos(pi i/(NY-1))), dy_i=0.5*(y[i+1]-y[i-1]) clamped
+
+arm      file                 n     min(c)     max(c)   n<-1   U=sum|c+1| W=sum dy|c+1|    n>1   O=sum(c-1)
+a6m_fix  pln_0.00.bin     98688  -1.000040   1.000044   9638 4.238331e-02 7.211043e-04   2599 2.638137e-02
+a6m_fix  pln_0.50.bin     98688  -0.999993   1.006806      0 0.000000e+00 0.000000e+00   3959 1.033705e+01
+a6m_fix  pln_1.00.bin     98688  -0.999876   1.013398      0 0.000000e+00 0.000000e+00   5583 2.082514e+01
+a6m_fix2 pln_0.00.bin     98688  -1.000040   1.000044   9638 4.238331e-02 7.211043e-04   2599 2.638137e-02
+a6m_fix2 pln_0.50.bin     98688  -1.000065   1.006758   5305 2.801824e-02 4.677093e-04   3755 1.006702e+01
+a6m_fix2 pln_1.00.bin     98688  -1.000031   1.013281   5375 5.351686e-02 1.511201e-03   5196 2.002346e+01
+a6m_unc  pln_0.00.bin     98688  -1.000040   1.000044   9638 4.238331e-02 7.211043e-04   2599 2.638137e-02
+a6m_unc  pln_0.50.bin     98688  -1.000163   1.007036   9835 3.015305e-01 7.748641e-03   6497 1.105362e+01
+a6m_unc2 pln_0.00.bin     98688  -1.000040   1.000044   9638 4.238331e-02 7.211043e-04   2599 2.638137e-02
+a6m_unc2 pln_0.50.bin     98688  -1.000094   1.007072   9836 2.437438e-01 6.100170e-03   6893 1.106096e+01
+
+predicted-vs-measured W (acceptance within factor 3; predicted 0 means '~0'):
+  a6m_fix  pln_0.00.bin    measured W=7.211043e-04  predicted ~0  ratio: n/a (measured NONZERO)
+  a6m_fix  pln_0.50.bin    measured W=0.000000e+00  predicted 6.500e-05  ratio=0.00
+  a6m_fix  pln_1.00.bin    measured W=0.000000e+00  predicted 3.700e-05  ratio=0.00
+  a6m_fix2 pln_0.00.bin    measured W=7.211043e-04  predicted ~0  ratio: n/a (measured NONZERO)
+  a6m_fix2 pln_0.50.bin    measured W=4.677093e-04  predicted 6.200e-04  ratio=0.75
+  a6m_fix2 pln_1.00.bin    measured W=1.511201e-03  predicted 2.100e-03  ratio=0.72
+  a6m_unc  pln_0.00.bin    measured W=7.211043e-04  predicted ~0  ratio: n/a (measured NONZERO)
+  a6m_unc  pln_0.50.bin    measured W=7.748641e-03  predicted 1.160e-02  ratio=0.67
+  a6m_unc2 pln_0.00.bin    measured W=7.211043e-04  predicted ~0  ratio: n/a (measured NONZERO)
+  a6m_unc2 pln_0.50.bin    measured W=6.100170e-03  predicted 9.400e-03  ratio=0.65

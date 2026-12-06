@@ -33,3 +33,11 @@ AGENTS.local.md
 *.synctex.gz
 *.toc
 *.vrb
+
+# python bytecode
+__pycache__/
+*.pyc
+
+# local meter run directories (never commit run outputs)
+p2c_meter/a6m_*/
+

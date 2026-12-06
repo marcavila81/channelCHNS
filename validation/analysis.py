@@ -7,8 +7,8 @@ oracle in the case JSON, optionally compares against reference metrics, and
 writes metrics.json + PNG plots into the data directory.
 
 Usage:
-    python analysis.py --case case1_static_cap_th50_Bo0.json --data output/
-    python analysis.py --case sanity_th50_Bo0_coarse.json --data output_sanity/
+    python analysis.py --case case1_static_cap/case1_static_cap_th50_Bo0.json --data output/
+    python analysis.py --case case1_static_cap/sanity_th50_Bo0_coarse.json --data output_sanity/
 """
 import argparse
 import json
@@ -78,7 +78,7 @@ def run_case2(case, case_path, args):
 
     # analytic member profile shipped with the IC
     ic = case.get("ic_files", {})
-    prof = case_path.parent / ic.get("case2_yl_profile.txt", "case2_ic/case2_yl_profile.txt")
+    prof = case_path.parent / ic.get("case2_yl_profile.txt", "ic/case2_yl_profile.txt")
     pr, ph = np.loadtxt(prof, unpack=True) if prof.exists() else (None, None)
     if pr is not None:
         print(f"member: h={ph.max():.4f} r0={pr[0]:.4f} rmax={pr.max():.4f}")

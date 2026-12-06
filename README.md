@@ -80,10 +80,10 @@ directory as `ch_s.bin ux_s.bin uy_s.bin uz_s.bin` and rebuild with
 See `validation/README.md` for details. Quick start (requires a GPU build):
 
     cd validation
-    # full validation case (reference results in validation/reference/):
-    python run_case.py case1_static_cap_th50_Bo0.json --workdir /path/to/run
+    # full validation case (reference results in validation/case1_static_cap/reference/):
+    python run_case.py case1_static_cap/case1_static_cap_th50_Bo0.json --workdir /path/to/run
     # fast smoke test for solver changes (~seconds on one GPU):
-    python run_case.py sanity_th50_Bo0_coarse.json --workdir /path/to/sanity \
+    python run_case.py case1_static_cap/sanity_th50_Bo0_coarse.json --workdir /path/to/sanity \
         --build-flags "-DNY=65 -DNX=64 -DNZ=33 -DCn=0.05 -Ddt=1e-4"
 
 `run_case.py` writes `case.in` from the case JSON, runs the binary, checks that

@@ -1,0 +1,30 @@
+# channelCHNS run info
+# date (UTC)   : Sat Dec  5 19:50:21 2026
+# host         : zarm-b200.exc.uni-bremen.de
+# code version : 0c5558b
+# Nphys        : 37896192 (NY*NXP*(2*NZP-2) physical cells in the diag reductions)
+# grid         : NY=257 NX=256 NZ=129 (NXP=384 NZP=193), domain LX=5 LY=5 LZ=5
+# integrator   : dt=0.00025 t_tot=0.075 d_im=1
+# parameters   : Cn=0.025 Re=50 Fr=1 rho_r=1 mu_r=1 WE_REF=1 Rad=1
+# case         : th_s=50 Bo=0 (physical) We=1 (Weber slot)
+# output rates : dt_mp=0.05 dt_rms=0.005 dt_pln=0.5 dt_bin=50
+# columns of the ycg file:
+#   t      : time
+#   <y>_cg : center-of-gravity height of the drop (c>=0 region)
+#   V_drop : drop volume, indicator c>=0 (code units)
+2.50000012e-04  5.82985938e-01  2.09485316e+00
+5.00000035e-03  5.82980394e-01  2.09429479e+00
+9.99999698e-03  5.82942903e-01  2.09380221e+00
+1.49999885e-02  5.82945406e-01  2.09355116e+00
+1.99999958e-02  5.82912922e-01  2.09326530e+00
+2.50000060e-02  5.82895935e-01  2.09299421e+00
+3.00000161e-02  5.82895517e-01  2.09276724e+00
+3.50000262e-02  5.82909584e-01  2.09241152e+00
+4.00000364e-02  5.82926095e-01  2.09228015e+00
+4.50000465e-02  5.82904160e-01  2.09209704e+00
+5.00000566e-02  5.82902849e-01  2.09196115e+00
+5.50000668e-02  5.82909465e-01  2.09177566e+00
+6.00000769e-02  5.82906961e-01  2.09165716e+00
+6.50000498e-02  5.82901239e-01  2.09154606e+00
+6.99999854e-02  5.82908392e-01  2.09147215e+00
+7.49999210e-02  5.82903206e-01  2.09138656e+00
