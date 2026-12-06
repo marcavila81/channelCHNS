@@ -11,6 +11,13 @@ against reference results, and gives fast smoke tests for solver changes.
     analysis.py                      metrics + oracle check + plots (writes metrics.json + PNGs)
     reference/                       committed reference outputs of case1
                                      (metrics.json, PNGs, ycg.txt, diag_v_int.txt, run_info.txt)
+    gen_ic.py                        YL initial-condition generator (case2): writes the
+                                     restart files ch_s.bin/ux_s.bin/uy_s.bin/uz_s.bin in the
+                                     code's packed spectral layout + member profile
+    case2_yl_equilibrium_fast.json   case2: YL equilibrium drop from the gen_ic IC
+                                     (restart build, -Drestart=1)
+    case2_ic/                        committed case2 IC inputs (checksum-pinned; see below)
+    case2_ref/                       committed reference outputs of case2
 
 ## Validation case 1 (full)
 
@@ -25,8 +32,12 @@ prints each metric with PASS/FAIL against the oracle and the delta vs the
 reference values, and writes `metrics.json` + plots into the output dir.
 
 Exit code 0 = oracle PASS. Reference outputs from the original run are in
-`reference/` for comparison (do not commit the big .bin fields; they are
-reproducible from the JSON and are git-ignored).
+`reference/` for comparison. Run outputs (the big .bin restart/plane fields,
+run dirs) are NOT committed and are git-ignored; the small text outputs and
+metrics of the reference runs are. Exception: the case2 IC files in
+`case2_ic/` ARE committed and checksum-pinned — `run_case.py` copies them
+into the workdir and hard-fails if the sha256 of `ch_s.bin` does not match
+the `ch_s_sha256` pinned in the case JSON.
 
 ## Sanity case (fast, for solver tweaks)
 
@@ -54,3 +65,20 @@ case1 for accuracy-critical changes).
     oracle                       metric -> {expected, abs_tol} or {max}
     hard_checks                  files that must exist, all_finite flag
     reference                    reference metric values (case1)
+    ic_files                     (case2) restart IC files copied into the workdir
+                                 before the run, with ch_s_sha256 pinned
+
+## Validation case 2 (YL equilibrium, restart IC)
+
+    python gen_ic.py --NY 129 --NX 78 --NZ 39 --LX 3.0 --LY 5.0 --LZ 3.0 \
+        --Cn 0.05 --th_s 54.0 --Bo 0.5021 --V_lam 0.7520 --outdir case2_ic
+    python run_case.py case2_yl_equilibrium_fast.json --workdir /path/to/run \
+        --build-flags "-DNY=129 -DNX=78 -DNZ=39 -DLX=3.0 -DLY=5.0 -DLZ=3.0 \
+        -DCn=0.05 -Ddt=5e-4 -Drho_r=0.95 -DRe=10 -Drestart=1"
+
+The committed IC in `case2_ic/` is the sxz3-grid member; regenerate with
+gen_ic.py for other grids. `run_case.py` verifies the ch_s.bin checksum
+before running. analysis.py takes the `case_type: yl_equilibrium` branch:
+landmark drift (h, r0, rmax) between the first and last plane, volume/cg
+drift, spurious-current caps, Ifrac settled slope, shape vs the member
+profile, and a mu-flatness distribution (report-only on first use).

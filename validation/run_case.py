@@ -48,6 +48,25 @@ def main():
     outdir = str(ri.get("outdir", "output"))
     data_dir = workdir / outdir
 
+    # 1b. restart IC files: copy into the workdir and pin ch_s.bin by sha256
+    ic = case.get("ic_files")
+    if ic:
+        import hashlib
+        for rel in ic:
+            if rel.endswith("_sha256"):
+                continue
+            src = case_path.parent / ic[rel]
+            dst = workdir / Path(rel).name
+            shutil.copyfile(src, dst)
+            print(f"copied IC {src.name} -> {dst}")
+        want = ic.get("ch_s_sha256")
+        if want:
+            got = hashlib.sha256((workdir / "ch_s.bin").read_bytes()).hexdigest()
+            if got != want:
+                print(f"HARD CHECK FAIL: ch_s.bin sha256 {got} != pinned {want}")
+                sys.exit(2)
+            print(f"IC checksum OK: ch_s.bin sha256 {got}")
+
     # 2. optional rebuild with flags
     if args.build_flags is not None:
         binary = Path(args.binary) if args.binary else case_path.parent / case["binary"]

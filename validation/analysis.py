@@ -21,6 +21,143 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+def landmarks(c, x, y):
+    """Sub-cell c=0 landmarks of a bottom-wall drop on a pln plane: (h, r0, rmax, y_rmax)."""
+    def cross(vals, coords):
+        s = np.sign(vals)
+        idx = np.where(np.diff(s) != 0)[0]
+        return [coords[i] + vals[i] / (vals[i] - vals[i + 1]) * (coords[i + 1] - coords[i])
+                for i in idx]
+    ax = int(np.argmin(np.abs(x)))
+    hc = cross(c[:, ax], y)
+    h = max(hc) if hc else float("nan")
+    wc = [abs(cc) for cc in cross(c[0, :], x)]
+    r0 = float(np.mean(wc)) if wc else float("nan")
+    rmax, y_rmax = 0.0, float("nan")
+    for i in range(c.shape[0]):
+        pos = [cc for cc in cross(c[i, :], x) if cc > 0]
+        if pos and max(pos) > rmax:
+            rmax, y_rmax = max(pos), y[i]
+    return h, r0, rmax, y_rmax
+
+
+def run_case2(case, case_path, args):
+    """YL-equilibrium case (case_type=yl_equilibrium): stationarity metrics vs the
+    analytic member, plus a first-use mu-flatness report (no tolerance yet)."""
+    DATA = Path(args.data)
+    ri = case["runtime_input"]
+    ct = case["compile_time"]
+    NY = int(ct["grid"]["NY"]); NX = int(ct["grid"]["NX"]); NZ = int(ct["grid"]["NZ"])
+    NXP = 3 * NX // 2
+    LX, LY, LZ = (float(ct["domain"][k]) for k in ("LX", "LY", "LZ"))
+    Cn = float(ct["Cn"])
+
+    hard = case.get("hard_checks", {})
+    need = [f for f in hard.get("files", []) if not f.endswith(".bin")]
+    if "ycg.txt" not in need: need.append("ycg.txt")
+    if "diag_v_int.txt" not in need: need.append("diag_v_int.txt")
+    missing = [f for f in need if not (DATA / f).exists()]
+    if not list(DATA.glob("pln_*.bin")): missing.append("pln_*.bin")
+    if missing:
+        print("HARD CHECK FAIL: missing files:", missing); sys.exit(2)
+
+    y = LY * 0.5 * (1.0 - np.cos(np.pi * np.arange(NY) / (NY - 1)))
+    x = LX * (np.arange(NXP) / NXP - 0.5)
+
+    pln_files = sorted(DATA.glob("pln_*.bin"), key=lambda p: float(p.stem.split("_")[1]))
+    pln0, pln_last = pln_files[0], pln_files[-1]
+    t0 = float(pln0.stem.split("_")[1]); t_end = float(pln_last.stem.split("_")[1])
+    c0 = np.fromfile(pln0, dtype=np.float32).reshape(NY, NXP)
+    c = np.fromfile(pln_last, dtype=np.float32).reshape(NY, NXP)
+    h0, r00, rmax0, _ = landmarks(c0, x, y)
+    h1, r01, rmax1, y_rmax1 = landmarks(c, x, y)
+    print(f"landmarks t={t0}: h={h0:.4f} r0={r00:.4f} rmax={rmax0:.4f}")
+    print(f"landmarks t={t_end}: h={h1:.4f} r0={r01:.4f} rmax={rmax1:.4f} @y={y_rmax1:.4f}")
+    landmark_drift_max = float(max(abs(h1 - h0), abs(r01 - r00), abs(rmax1 - rmax0)))
+    print(f"landmark drift max = {landmark_drift_max:.3e}")
+
+    # analytic member profile shipped with the IC
+    ic = case.get("ic_files", {})
+    prof = case_path.parent / ic.get("case2_yl_profile.txt", "case2_ic/case2_yl_profile.txt")
+    pr, ph = np.loadtxt(prof, unpack=True) if prof.exists() else (None, None)
+    if pr is not None:
+        print(f"member: h={ph.max():.4f} r0={pr[0]:.4f} rmax={pr.max():.4f}")
+        # shape deviation at t_end: measured interface vs member profile
+        y_if = np.full(NXP, np.nan)
+        for j in range(NXP):
+            col = c[:, j]; above = col > 0.0
+            cr = np.where(above[:-1] != above[1:])[0]
+            if len(cr) == 0: continue
+            k = cr[-1]
+            y_if[j] = y[k] + (0.0 - col[k]) * (y[k + 1] - y[k]) / (col[k + 1] - col[k])
+        m = ~np.isnan(y_if) & (np.abs(x) <= pr[0])
+        h_mem = np.interp(np.abs(x[m]), pr, ph)
+        print(f"shape vs member at t={t_end}: rms {np.sqrt(np.mean((y_if[m]-h_mem)**2)):.4e}, "
+              f"mean {np.mean(y_if[m]-h_mem):+.4e} over |x|<=r0")
+
+    ts, ycg, vol = np.loadtxt(DATA / "ycg.txt", unpack=True)
+    volume_rel_drift_abs = abs(float((vol[-1] - vol[0]) / vol[0]))
+    cg_abs_drift = abs(float(ycg[-1] - ycg[0]))
+    print(f"V rel drift {volume_rel_drift_abs:.3e}; cg drift {cg_abs_drift:.3e}")
+
+    _D = np.loadtxt(DATA / "diag_v_int.txt")
+    dt_, umax_cap, urms_cap, Ifrac = _D[:, 0], _D[:, 1], _D[:, 2], _D[:, 3]
+    Mw, Mws = _D[:, 6], _D[:, 8]
+    settled = dt_ > 0.75 * dt_[-1]
+    slope10 = float(abs(np.polyfit(dt_[settled], Ifrac[settled], 1)[0]) * 10.0)
+    print(f"diag rows {len(dt_)}; M_int_w {Mw[0]:.6f} -> {Mw[-1]:.6f} "
+          f"({(Mw[-1]-Mw[0])/Mw[0]:+.3%}); M_int_w_s {Mws[0]:.6f} -> {Mws[-1]:.6f}")
+    print(f"max umax_cap {umax_cap.max():.3e}; max u_int_rms_cap {urms_cap.max():.3e}; "
+          f"Ifrac settled slope {slope10:.3e}/10t")
+
+    # mu-flatness on the last plane (first use: report only, no tolerance)
+    dx = LX / NXP
+    d2x = np.gradient(np.gradient(c, dx, axis=1, edge_order=2), dx, axis=1, edge_order=2)
+    d2y = np.gradient(np.gradient(c, y, axis=0, edge_order=2), y, axis=0, edge_order=2)
+    mu = -Cn**2 * (d2x + d2y) + c**3 - c
+    for nm, m in (("bulk liquid c>0.9", c > 0.9), ("bulk gas c<-0.9", c < -0.9),
+                  ("interface |c|<=0.9", np.abs(c) <= 0.9)):
+        if m.any():
+            print(f"mu[{nm}]: mean {mu[m].mean():+.4e} std {mu[m].std():.4e} n={int(m.sum())}")
+
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.5))
+    pc = ax[0].pcolormesh(x, y, c, shading="auto", cmap="RdBu_r", vmin=-1, vmax=1)
+    fig.colorbar(pc, ax=ax[0]); ax[0].set_title(f"c at t={t_end}")
+    if pr is not None: ax[0].plot(pr, ph, "k-", lw=2, label="YL member"); ax[0].legend()
+    ax[1].plot(ts, vol / vol[0], "o-"); ax[1].set_title("V(t)/V(0)"); ax[1].set_xlabel("t")
+    fig.tight_layout(); fig.savefig(DATA / "case2_phasefield.png", dpi=150); plt.close(fig)
+
+    metrics = {
+        "landmark_drift_max": landmark_drift_max,
+        "volume_rel_drift_abs": volume_rel_drift_abs,
+        "cg_abs_drift": cg_abs_drift,
+        "umax_cap": float(umax_cap.max()),
+        "u_int_rms_cap": float(urms_cap.max()),
+        "Ifrac_settled_slope_per10t": slope10,
+    }
+    if hard.get("all_finite", False):
+        vals = np.concatenate([c.ravel(), c0.ravel(), ycg, vol, dt_, umax_cap, urms_cap, Ifrac, Mw])
+        if not np.all(np.isfinite(vals)):
+            print("HARD CHECK FAIL: non-finite values in outputs"); sys.exit(2)
+
+    print(f"validation case: {case['name']}")
+    allpass = True
+    for k, spec in case["oracle"].items():
+        v = metrics[k]
+        if "expected" in spec:
+            ok = abs(v - spec["expected"]) <= spec["abs_tol"]
+        else:
+            ok = v <= spec["max"]
+        allpass &= ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] {k}: {v:.3e} vs max {spec.get('max')}")
+    metrics_out = {"case": case["name"], "t_end": t_end, "metrics": metrics,
+                   "oracle_pass": bool(allpass)}
+    with open(DATA / "metrics.json", "w") as f:
+        json.dump(metrics_out, f, indent=2)
+    print("ORACLE:", "PASS" if allpass else "FAIL")
+    sys.exit(0 if allpass else 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", required=True, help="case JSON file")
@@ -29,7 +166,11 @@ def main():
                     help="metrics JSON with reference values (default: case's 'reference' block)")
     args = ap.parse_args()
 
-    case = json.load(open(args.case))
+    case_path = Path(args.case).resolve()
+    case = json.load(open(case_path))
+    if case.get("case_type") == "yl_equilibrium":
+        run_case2(case, case_path, args)
+        return
     DATA = Path(args.data)
     ri = case["runtime_input"]
     ct = case["compile_time"]
