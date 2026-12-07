@@ -1,7 +1,7 @@
 {
   "name": "case3_r2_plus2pct",
   "case_type": "detachment_rise",
-  "description": "case3 detachment-rise rung r2_plus2pct: arm-A config (Cn=0.025, 257x156x78, dt=5e-4, wall-fix (257,0.025,5e-4) ACTIVE), t_tot=40, pinned-contact-line scaled IC V=2.1576 code^3 (R_eq=0.8016), ycg_stop=3.8984. Report-only (oracle {}).",
+  "description": "case3 detachment attached leg (r2_plus2pct): drop seeded at V = 1.02 x V* (fold volume of the Young-Laplace family at th_s=54 deg). Gates: stays attached through t_end (wall row never empties), indicator volume crosses below V* (drain beats necking at small offset), contact radius never collapses, honest ledger within band. Arm-A config (Cn=0.025, 257x156x78, dt=5e-4, wall-fix (257,0.025,5e-4) ACTIVE), t_tot=40, pinned-contact-line scaled IC V=2.1576 code^3 (R_eq=0.8016), ycg_stop=3.8984 (never fires: no departure). Final-state .bin dumps are not hard-checked; the metrics need only ycg/diag/planes (verified against the campaign run outputs).",
   "binary": "../../code/wnCH_NS",
   "build_flags": "-DNY=257 -DNX=156 -DNZ=78 -DLX=3.0 -DLY=5.0 -DLZ=3.0 -DCn=0.025 -Ddt=5e-4 -Drho_r=0.95 -DRe=10 -Drestart=1",
   "runtime_input": {
@@ -46,46 +46,56 @@
     "case2_ygrid.txt": "ic_r2/case2_ygrid.txt",
     "ch_s_sha256": "84865ed7e300e014b3a149c47a64b79b79ada0b0743c00614b17c27fb72c9e7b"
   },
-  "oracle": {},
+  "oracle": {
+    "attached_through_end": {
+      "is_true": true
+    },
+    "t_cross_below_fold": {
+      "band": [4.0, 12.0]
+    },
+    "r0_min_ratio": {
+      "min": 0.9
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 0.3
+    }
+  },
   "hard_checks": {
     "exit_code": 0,
     "files": [
       "run_info.txt",
       "ycg.txt",
-      "diag_v_int.txt",
-      "ch.bin",
-      "ux.bin",
-      "uy.bin",
-      "uz.bin"
+      "diag_v_int.txt"
     ],
     "all_finite": true,
     "ic_checksum_ch_s": true
   },
   "reference": {
-    "landmark_drift_max": 0.005772520148975779,
-    "volume_rel_drift_abs": 0.016663787475346338,
-    "cg_abs_drift": 0.0026329749999999263,
-    "umax_cap": 0.0321419612,
-    "u_int_rms_cap": 0.00523726968,
-    "Ifrac_settled_slope_per10t": 0.5235237357227563,
-    "M_int_w_rel_drift_abs": 0.00015969130426496392
+    "t_cross_below_fold": 8.751,
+    "V0": 2.158076,
+    "V_end": 2.062595,
+    "V_rel_end": -0.0442,
+    "M_int_w_rel_drift_pct_per_10t": 0.1087,
+    "r0": [0.4202, 0.41108],
+    "r0_min": 0.40999,
+    "r0_min_ratio": 0.9757,
+    "umax_max": 0.0612,
+    "U_inf_post_last10t": -0.00034,
+    "t_end": 39.98
   },
-  "reference_note": "measured on zarm-b200 at 05ebfee (t_tot=1.0); re-gated oracle 4/4 PASS at 27ac8d1: shape/currents/M_int_w only; indicator drifts report-only (Yue Cn=0.05 redistribution)",
+  "reference_note": "measured on the campaign run (cluster dir case3_r2_plus2pct, zarm-b200, binary 12ccaed, t_tot=40); re-verified 2026-12-07 from ycg.txt, diag_v_int.txt and wall-row plane decodes.",
   "reported_not_gated": {
-    "note": "indicator metrics at Cn=0.05 carry the known Yue interface-thickness redistribution plus initial relaxation; mass is guarded by M_int_w, not by the c>=0 indicator",
-    "volume_rel_drift_abs": {
-      "max": 0.005
-    },
-    "cg_abs_drift": {
-      "max": 0.001
-    },
-    "Ifrac_settled_slope_per10t": {
-      "max": 0.01
-    }
+    "note": "absorption dynamics: at +2% above the fold, drain beats necking (creep rate ~ delta, latency ~ 1/delta) and the drop relaxes onto the below-fold Young-Laplace branch and stays attached; the creep law itself is campaign material, not a gate.",
+    "U_inf_post_last10t": {},
+    "umax_max": {},
+    "V_rel_end": {},
+    "t_cross_below_fold": {}
   },
   "design": {
     "V_code_target": 2.1576,
     "R_eq": 0.8016,
-    "ycg_stop": 3.8984
+    "ycg_stop": 3.8984,
+    "V_fold": 2.1153,
+    "offset_from_fold": 0.02
   }
 }

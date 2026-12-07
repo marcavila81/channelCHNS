@@ -166,6 +166,142 @@ def run_case2(case, case_path, args):
     sys.exit(0 if allpass else 1)
 
 
+def run_case3(case, case_path, args):
+    """Detachment case (case_type=detachment_rise): agreement with the
+    Young--Laplace fold, tested from both sides of the threshold.
+
+    Attached rung: seeded marginally above the fold volume V*, the drop
+    drains below V* and stays attached (the wall row never empties).
+    Detached rung: seeded well above V*, the drop departs through
+    lift-off (wall row empties) at t_pinch with V_pinch > V*.
+    The honest volume ledger M_int_w is gated in both rungs. The rise
+    phase is reported, not gated: at this confinement (R_eq/R_c ~ 0.5)
+    the terminal velocity is set by the channel geometry and has no
+    analytic oracle (validation.tex, case 3)."""
+    DATA = Path(args.data)
+    ct = case["compile_time"]
+    NY = int(ct["grid"]["NY"]); NX = int(ct["grid"]["NX"])
+    NXP = 3 * NX // 2
+    LX, LY, LZ = (float(ct["domain"][k]) for k in ("LX", "LY", "LZ"))
+    V_fold = float(case["design"]["V_fold"])
+
+    hard = case.get("hard_checks", {})
+    need = [f for f in hard.get("files", []) if not f.endswith(".bin")]
+    if "ycg.txt" not in need: need.append("ycg.txt")
+    if "diag_v_int.txt" not in need: need.append("diag_v_int.txt")
+    missing = [f for f in need if not (DATA / f).exists()]
+    if not list(DATA.glob("pln_*.bin")): missing.append("pln_*.bin")
+    if missing:
+        print("HARD CHECK FAIL: missing files:", missing); sys.exit(2)
+
+    y = LY * 0.5 * (1.0 - np.cos(np.pi * np.arange(NY) / (NY - 1)))
+    x = LX * (np.arange(NXP) / NXP - 0.5)
+
+    # per-plane wall-row state: positive-cell count and contact radius r0
+    pln_files = sorted(DATA.glob("pln_*.bin"), key=lambda p: float(p.stem.split("_")[1]))
+    ts = np.array([float(p.stem.split("_")[1]) for p in pln_files])
+    t_end = float(ts[-1])
+    npos_wall = np.empty(len(pln_files), dtype=int)
+    r0 = np.empty(len(pln_files))
+    finite_all = True
+    c_last = None
+    for k, p in enumerate(pln_files):
+        c = np.fromfile(p, dtype=np.float32).reshape(NY, NXP)
+        finite_all &= bool(np.all(np.isfinite(c)))
+        npos_wall[k] = int(np.sum(c[0, :] > 0.0))
+        _, r0k, _, _ = landmarks(c, x, y)
+        r0[k] = r0k
+        c_last = c
+    print(f"{len(pln_files)} planes, t_end={t_end:.2f}; "
+          f"r0 t0={r0[0]:.4f} end={r0[-1]:.4f} (nan = wall row empty)")
+
+    tsY, ycg, vol = np.loadtxt(DATA / "ycg.txt", unpack=True)
+    _D = np.loadtxt(DATA / "diag_v_int.txt")
+    td_, umax, Mw = _D[:, 0], _D[:, 1], _D[:, 6]
+    finite_all &= bool(np.all(np.isfinite(np.concatenate([tsY, ycg, vol, td_, umax, Mw]))))
+    if hard.get("all_finite", False) and not finite_all:
+        print("HARD CHECK FAIL: non-finite values in outputs"); sys.exit(2)
+
+    # fold crossing of the indicator volume (ycg.txt column 3)
+    below = np.where(vol < V_fold)[0]
+    t_cross = float(tsY[below[0]]) if len(below) else float("nan")
+
+    # pinch: first plane whose wall row has no positive cells
+    pinch_idx = np.where(npos_wall == 0)[0]
+    if len(pinch_idx):
+        t_pinch = float(ts[pinch_idx[0]])
+        V_pinch = float(np.interp(t_pinch, tsY, vol))
+        attached = False
+    else:
+        t_pinch, V_pinch = float("nan"), float("nan")
+        attached = True
+
+    # honest ledger: whole-run LS slope of M_int_w, in % per 10 t
+    ledg = float(abs(np.polyfit(td_, Mw, 1)[0]) * 10.0 / Mw[0] * 100.0)
+    # rise-phase report: last-10t ycg slope (terminal only if past settling)
+    mU = (tsY >= t_end - 10.0) & (tsY <= t_end)
+    U_inf_post = float(np.polyfit(tsY[mU], ycg[mU], 1)[0]) if int(mU.sum()) > 2 else float("nan")
+    if np.any(np.isfinite(r0)):
+        r0_min_ratio = float(np.nanmin(r0) / r0[0])
+    else:
+        r0_min_ratio = float("nan")
+
+    metrics = {
+        "attached_through_end": bool(attached),
+        "pinched_by_end": bool(not attached),
+        "t_cross_below_fold": t_cross,
+        "t_pinch": t_pinch,
+        "V_pinch": V_pinch,
+        "r0_min_ratio": r0_min_ratio,
+        "M_int_w_rel_drift_pct_per_10t": ledg,
+        "U_inf_post_last10t": U_inf_post,
+        "umax_max": float(umax.max()),
+        "V_rel_end": float(vol[-1] / vol[0] - 1.0),
+    }
+    print(f"t_cross_below_fold={t_cross:.4f}  t_pinch={t_pinch}  V_pinch={V_pinch}")
+    print(f"ledger {ledg:.4f}%/10t  r0_min_ratio {r0_min_ratio:.4f}  "
+          f"U_last10t {U_inf_post:.5f}  umax_max {umax.max():.4f}")
+
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.5))
+    pc = ax[0].pcolormesh(x, y, c_last, shading="auto", cmap="RdBu_r", vmin=-1, vmax=1)
+    fig.colorbar(pc, ax=ax[0]); ax[0].set_title(f"c at t={t_end}")
+    ax[1].plot(tsY, vol / vol[0], "-", label="V/V0 (indicator)")
+    ax[1].plot(td_, Mw / Mw[0], "-", label="M_int_w/M(0)")
+    ax[1].axhline(1.0, color="k", ls=":", lw=0.6)
+    if np.isfinite(t_pinch): ax[1].axvline(t_pinch, color="C3", ls=":", lw=1.0)
+    ax[1].set_xlabel("t"); ax[1].legend(); ax[1].set_title("volume ledger")
+    fig.tight_layout(); fig.savefig(DATA / "case3_timeseries.png", dpi=150); plt.close(fig)
+
+    print(f"validation case: {case['name']}")
+    allpass = True
+    for k, spec in case["oracle"].items():
+        v = metrics[k]
+        if "is_true" in spec:
+            ok = bool(v) == bool(spec["is_true"])
+        elif "band" in spec:
+            ok = bool(np.isfinite(v)) and spec["band"][0] <= v <= spec["band"][1]
+        elif "min" in spec:
+            ok = bool(np.isfinite(v)) and v >= spec["min"]
+        elif "max" in spec:
+            ok = bool(np.isfinite(v)) and v <= spec["max"]
+        else:
+            ok = abs(v - spec["expected"]) <= spec["abs_tol"]
+        allpass &= ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] {k}: {v} vs {spec}")
+    rep = case.get("reported_not_gated", {})
+    if rep:
+        print("reported (not gated): " + (rep.get("note", "") or ""))
+        for k in rep:
+            if k in metrics and k != "note":
+                print(f"  {k}: {metrics[k]}")
+    metrics_out = {"case": case["name"], "t_end": t_end, "metrics": metrics,
+                   "oracle_pass": bool(allpass)}
+    with open(DATA / "metrics.json", "w") as f:
+        json.dump(metrics_out, f, indent=2)
+    print("ORACLE:", "PASS" if allpass else "FAIL")
+    sys.exit(0 if allpass else 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", required=True, help="case JSON file")
@@ -178,6 +314,9 @@ def main():
     case = json.load(open(case_path))
     if case.get("case_type") == "yl_equilibrium":
         run_case2(case, case_path, args)
+        return
+    if case.get("case_type") == "detachment_rise":
+        run_case3(case, case_path, args)
         return
     DATA = Path(args.data)
     ri = case["runtime_input"]

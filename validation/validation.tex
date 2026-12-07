@@ -6,7 +6,7 @@
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
 
 \title{Validation of channelCHNS\\ \large Static sessile drop (case 1), Young--Laplace
-equilibrium (case 2),\\ and bubble detachment and rise (case 3, planned)}
+equilibrium (case 2),\\ and bubble detachment (case 3)}
 \author{Marc \`{A}vila \\ \small prepared with the assistance of Vibe (Mistral AI)}
 \date{}
 
@@ -34,10 +34,14 @@ Young--Laplace equilibrium drop at finite Bond number started from an
 analytic Young--Laplace member. Certifies the full gravity chain
 ($Bo \to We$ conversion, hydrostatic pressure, variable-density coupling)
 at a stationary configuration.
-\item \textbf{Case 3} (\texttt{case3\_detachment\_rise/}, planned): buoyant
-detachment from the wall and rise, with the terminal velocity against an
-analytic prediction. The bands of this case will be fixed after the
-campaign runs.
+\item \textbf{Case 3} (\texttt{case3\_detachment\_rise/}): buoyant
+detachment from the wall, tested as a threshold against the
+Young--Laplace fold with two rungs: one seeded at $1.02\,V^*$ that
+stays attached (drain beats necking), one seeded at $1.50\,V^*$ that
+departs through lift-off and pinch with $V_{pinch} > V^*$. The honest
+volume ledger is gated through the snap-off. The post-pinch rise is
+confined ($R_{eq}/R_c \approx 0.5$); its terminal velocity is
+geometry-set and is characterized (reported), not gated.
 \end{itemize}
 The cases are deliberately layered: each one switches on exactly the
 physics that the previous one keeps inert, so a regression can be
@@ -241,11 +245,14 @@ $\rho_r = 0.95$.
 velocity is at spurious-current level (a few percent of the capillary
 velocity unit in the reference run), so the nonlinear term is
 essentially unexcited. The case says nothing about the convective scheme
-or about time accuracy of transient dynamics; case 3 will.
+or about time accuracy of transient dynamics; no case in this suite
+certifies that. The detachment dynamics of case 3 is quasi-static creep,
+and its confined rise is characterized (reported), not gated.
 \item \textbf{Dynamic wetting.} The contact line is stationary at
-equilibrium. Moving-contact-line behavior and any dynamic contact-angle
-lag are not tested; case 3 will drive the contact line through the
-departure event.
+equilibrium. Case 3 drives the contact line through the departure
+event (pinned creep, $r_0 \to 0$ lift-off in its detached rung), but
+dynamic contact-angle lag at imposed contact-line speeds is not
+certified by any case in the suite.
 \item \textbf{Convergence.} One grid, one $Cn$, one $dt$ are certified.
 The case proves correctness at this configuration, not $dt$-, $Cn$- or
 grid-independence. The companion sanity case is a coarse-grid regression
@@ -526,29 +533,114 @@ and the indicator volume ratio $V(t)/V(0)$ (right), whose drift is
 reported but not gated (Section~\ref{sec:case2-reported}).}
 \end{figure}
 
-\section{Case 3 (planned): bubble detachment and rise}\label{sec:case3}
+\section{Case 3: buoyant detachment from the wall}\label{sec:case3}
 
 The third case drives the physics that cases 1 and 2 keep inert: the
-drop is started from the case 2 member scaled slightly above the fold
-volume, so that the Young--Laplace branch no longer has an equilibrium
-and the drop departs through a moving-contact-line event ($r_0 \to 0$)
-and then rises buoyantly through the domain. It will certify:
+contact line moves, the topology changes, and the honest volume ledger
+must survive a snap-off and the reconnection jet. The drop is started
+from the case 2 member scaled above the fold volume $V^*$ of the
+Young--Laplace family (Appendix~\ref{app:campaign}), where the
+quasi-static branch no longer has an equilibrium. The case is a
+threshold test against the fold, run as two legs:
 
 \begin{itemize}
-\item \textbf{Departure} at a controlled offset from the fold volume
-(volume-ladder arms at a few tens of percent above the fold), which
-separates departure dynamics from rise dynamics;
-\item \textbf{Terminal rise velocity} against the
-Hadamard--Rybczynski prediction at $\rho_r = 0.95$, $\mu_r = 1$, with a
-stop rule that the drop reaches terminal velocity before approaching the
-top wall;
-\item \textbf{Volume bookkeeping} through the topology change
-(the honest ledger through the departure event).
+\item \textbf{r2\_plus2pct} (attached leg, $t_{tot} = 40$): seeded at
+$1.02\,V^*$. Marginally above the fold the creep is too slow to neck
+the drop before the drain removes the excess volume: the drop crosses
+below $V^*$ (measured $t = 8.75$) and stays attached. This certifies
+the fold threshold from the marginal side.
+\item \textbf{r4\_plus50pct} (detached leg, $t_{tot} = 50$): seeded at
+$1.50\,V^*$. The drop creeps, lifts off and pinches at
+$t_{pinch} = 40.06$ with $V_{pinch} = 3.062 > V^*$: departure at the
+volume the theory requires. $t_{tot} = 50$ contains the pinch and the
+post-pinch jet; the terminal-rise window is deliberately not part of
+the case (below).
 \end{itemize}
 
-The oracle bands of case 3 will be fixed after the campaign runs; the
-case directory and its JSON will follow the same layout and rubric as
-cases 1 and 2.
+\subsection{What the case certifies}
+
+Metrics are computed by \texttt{analysis.py} (case type
+\texttt{detachment\_rise}) from the plane cuts, \texttt{ycg.txt} and
+\texttt{diag\_v\_int.txt}; the pinch is detected as the first plane cut
+whose wall row contains no positive cells.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{4.6cm}p{3.1cm}p{7.2cm}}
+\toprule
+Metric & Oracle band & Certifies \\
+\midrule
+\multicolumn{3}{l}{\emph{r2\_plus2pct (attached leg)}} \\
+\texttt{attached\_through\_end} & true & The wall row never empties:
+no lift-off through $t_{tot}$. \\
+\texttt{t\_cross\_below\_fold} & $[4, 12]$ & The indicator volume
+crosses below $V^*$ (measured $8.75$): drain beats necking at $+2\%$,
+the dynamic signature of the marginal fold. \\
+\texttt{r0\_min\_ratio} & $\ge 0.9$ & The contact radius never
+collapses (measured $0.976$). \\
+{\footnotesize	\texttt{M\_int\_w\_rel\_drift\_pct\_per\_10t}} & $\le 0.3$ &
+Honest ledger through the absorption (measured $0.109\,\%/10t$). \\
+\midrule
+\multicolumn{3}{l}{\emph{r4\_plus50pct (detached leg)}} \\
+\texttt{pinched\_by\_end} & true & The wall row empties: lift-off and
+snap-off occur. \\
+\texttt{t\_pinch} & $[38, 43]$ & The pinch occurs in the expected
+window (measured $40.06$). The band is deliberately wide: the
+campaign's registered precision band $[40.5, 42.5]$ missed the measured
+value by $0.44$ (Appendix~\ref{app:campaign}); the gate tests
+occurrence, not timing precision. \\
+\texttt{V\_pinch} & $[2.6, 3.5]$ & The drop departs with
+$V_{pinch} > V^*$ (measured $3.062$): agreement with the
+Young--Laplace fold. \\
+{\footnotesize	\texttt{M\_int\_w\_rel\_drift\_pct\_per\_10t}} & $\le 0.3$ &
+Honest ledger through creep, snap-off and the reconnection jet
+(measured $0.065\,\%/10t$ on the $[0,50]$ window). \\
+\bottomrule
+\end{tabular}
+\caption{Case 3 oracle bands and their meaning. Reference values were
+measured on the campaign runs (r2 first window; r4 extension run,
+binary 12ccaed) and re-verified from the run outputs.}
+\end{table}
+
+\subsection{What the case does not test}
+
+\begin{itemize}
+\item \textbf{Terminal rise velocity.} In this confinement
+($R_{eq}/R_c \approx 0.5$) the post-pinch rise is slug-like and its
+velocity is set by the channel geometry: with $U_{HR}$ the
+Hadamard--Rybczynski terminal velocity of an unconfined drop, the
+campaign measured $U \approx 0.30\,U_{HR}$ at both rungs above the
+fold, so that prediction is \emph{not} a valid oracle here. The
+rise is characterized and reported (Appendix~\ref{app:campaign}), not
+gated. $t_{tot} = 50$ deliberately ends inside the still-accelerating
+rise (measured $U = 0.0247$ over $[40.06, 50]$; terminal velocity needs
+roughly $16$ code times of settling after pinch).
+\item \textbf{Transient time accuracy and nonlinear advection.} The
+pre-pinch dynamics is quasi-static creep (the campaign measured
+$\mathrm{d}r_0/\mathrm{d}t = (1.1 \pm 0.1)\times10^{-2}\,\delta$ per
+code time, with $\delta = V(0)/V^* - 1$ the relative offset from the
+fold); the case does not exercise time accuracy of genuinely transient
+flow. No case in this suite certifies that.
+\item \textbf{Pinch-time precision.} See the $t_{pinch}$ band above:
+the gate tests occurrence, not timing precision.
+\item \textbf{The third rung and the extension runs.} The $+30\%$
+rung and both extension runs are campaign material
+(Appendix~\ref{app:campaign}); they carry the creep-law derivation and
+its registered forward prediction (which scored HIT), and the
+confinement finding for the rise.
+\end{itemize}
+
+\subsection{Numerical configuration}
+
+Both legs share the arm-A configuration: grid $257 \times 156 \times
+78$, domain $3 \times 5 \times 3$, $Cn = 0.025$, $dt =
+5\times10^{-4}$, $\rho_r = 0.95$, $\mu_r = 1$, $Re = 10$, $Bo =
+0.5021$, wall fix $(257, 0.025, 5\times10^{-4})$ active, restart ICs
+from the scaled case 2 member (sha256-pinned), plane cuts every
+$0.25$. The two legs are run as two case JSONs in
+\texttt{case3\_detachment\_rise/}; the run costs are campaign-class
+(hours on a single modern GPU each).
 
 \appendix
 
@@ -596,6 +688,16 @@ Chebyshev-weighted integral of $(c+1)/2$ over the domain, recorded in
 the diagnostic series: the phase-field volume, whose bookkeeping is
 insensitive to where the $c = 0$ level set sits inside the transition
 region. The gated metric is its absolute relative end-to-end drift.
+\item \emph{Case 3 metrics.} The wall-row footprint is the number of
+positive cells in the wall row (row 0) of the axial plane; the pinch
+is the first plane cut with an empty wall row, and $V_{pinch}$ is the
+indicator volume linearly interpolated to that time.
+$t_{cross\_below\_fold}$ is the first time the indicator volume crosses
+below the fold volume $V^*$. The contact radius $r_0$ is measured per
+plane as in case 2; $r0\_min\_ratio$ is its run minimum normalized by
+its initial value. The ledger $M_{int,w}$ is as in case 2; the gated
+metric is the magnitude of its least-squares relative slope over the
+whole run, per ten time units.
 \item \emph{Shape vs member (case 2).} On the final plane cut, the
 measured $c = 0$ interface height is compared column-wise to the
 analytic member profile interpolated at $|x|$; reported as r.m.s.\ and
@@ -617,7 +719,9 @@ masks $c > 0.9$, $c < -0.9$, $|c| \le 0.9$, which partition the plane.
 Nothing in this appendix is part of the validation gates. It records
 observations from three extended runs of the case 2 setting, for a user
 who wants to push beyond the screening configuration: longer times,
-finer wall-normal resolution, and the design Cahn number. The rates and
+finer wall-normal resolution, and the design Cahn number. Its final
+subsection records the case 3 volume-ladder campaign from which the two
+case 3 legs were selected (Section~\ref{sec:case3}). The rates and
 plateaus quoted here are single-run records pinned to the code versions
 listed below, not tolerances: none of them enters an oracle check, and a
 future code improvement that moves them is a success, not a failure. The
@@ -814,6 +918,52 @@ $-1.03\,\%$ \\
 the screening rates to about one percent (resolution independence); arm
 A halves every rate ($Cn$ scaling).}
 \end{table}
+
+\subsection{The case 3 volume-ladder campaign}
+\label{app:campaign-case3}
+
+Section~\ref{sec:case3} gates two legs. They were selected from a
+three-rung volume ladder above the fold of the same Young--Laplace
+family, run with the arm-A configuration: r2 at $1.02\,V^*$, r3 at
+$1.30\,V^*$ and r4 at $1.50\,V^*$, with $V^* = 2.1153$ the fold volume
+at $\theta_s = 54^\circ$. Two extension runs (r3 to $t = 130$, r4 to
+$t = 80$) carried the terminal-rise measurement. As everywhere in this
+appendix, these are single-run records pinned to binary
+\texttt{12ccaed}, not tolerances.
+
+\begin{itemize}
+\item \textbf{The creep law.} Above the fold the contact radius creeps
+at $\mathrm{d}r_0/\mathrm{d}t = (1.1 \pm 0.1)\times10^{-2}\,\delta$
+per code time, with $\delta = V(0)/V^* - 1$ the seeding offset:
+verified on three rungs spanning a factor of 25 in $\delta$. Necking
+runs away 8--10 code times before pinch from $r_0 \approx 0.21$, and
+the departure latency scales as $1/\delta$.
+\item \textbf{Scored predictions.} The r3 pinch time was registered
+before its extension data arrived and scored HIT ($t_{pinch} = 59.09$
+in the registered band). The r4 pinch time was registered too
+narrowly ($[40.5, 42.5]$ against the measured $40.06$) and scored
+MISS; the case 3 gate band $[38, 43]$ deliberately encodes that
+lesson. The pinch volume scored HIT on both rungs ($2.62$ and $3.06$,
+both above $V^*$).
+\item \textbf{The rise: a confinement-slug regime.} The terminal rise
+velocity is set by the channel, not by the drop: $U_\infty = 0.0334$
+(r4) and $0.0320$ (r3) from two drop volumes 15\% apart, i.e.\
+$U/U_{HR} = 0.30$ and $0.32$ at $R_{eq}/R_c \approx 0.5$--$0.6$.
+Rung-independence of $U$ was registered as a prediction before the r3
+extension data arrived and scored HIT.
+\item \textbf{A missed oracle, kept on the record.} The campaign
+initially treated the Hadamard--Rybczynski velocity as the oracle for
+the rise; the measurement missed the registered band by a factor of
+three. The miss is instructive and stays in the scored record: a
+small-$\lambda$ wall correction was extrapolated to $\lambda \approx
+0.6$, outside its validity, and no competing hypothesis was
+registered before the launch. This is why case 3 characterizes the
+rise instead of gating it (Section~\ref{sec:case3}).
+\item \textbf{Post-pinch bookkeeping.} Through creep, pinch and the
+reconnection jet the honest ledger stayed at $0.065$--$0.083\,\%/10t$;
+the wall remnant drains monotonically after snap-off (wall-row
+footprint $0.175 \to 0.024$ over the r4 extension).
+\end{itemize}
 
 \subsection{Going deeper: a checklist}
 

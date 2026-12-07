@@ -1,13 +1,13 @@
 {
   "name": "case3_r4_plus50pct",
   "case_type": "detachment_rise",
-  "description": "case3 detachment-rise rung r4_plus50pct: arm-A config (Cn=0.025, 257x156x78, dt=5e-4, wall-fix (257,0.025,5e-4) ACTIVE), t_tot=40, pinned-contact-line scaled IC V=3.173 code^3 (R_eq=0.9116), ycg_stop=3.7884. Report-only (oracle {}).",
+  "description": "case3 detachment detached leg (r4_plus50pct): drop seeded at V = 1.50 x V* (fold volume of the Young-Laplace family at th_s=54 deg) departs through lift-off and pinch. Gates: wall row empties by t_end, t_pinch in a deliberately wide band, V_pinch > V* (agreement with theory), honest ledger through the snap-off. Arm-A config (Cn=0.025, 257x156x78, dt=5e-4, wall-fix (257,0.025,5e-4) ACTIVE), t_tot=50 (the campaign ext run was 80; t=50 contains creep, lift-off, pinch at 40.06 and the post-pinch jet; the terminal-rise window is intentionally excluded: at this confinement the terminal velocity is geometry-set and has no analytic oracle), pinned-contact-line scaled IC V=3.173 code^3 (R_eq=0.9116), ycg_stop=3.7884 (never fires before t=50). Final-state .bin dumps are not hard-checked; the metrics need only ycg/diag/planes (verified against the campaign run outputs).",
   "binary": "../../code/wnCH_NS",
   "build_flags": "-DNY=257 -DNX=156 -DNZ=78 -DLX=3.0 -DLY=5.0 -DLZ=3.0 -DCn=0.025 -Ddt=5e-4 -Drho_r=0.95 -DRe=10 -Drestart=1",
   "runtime_input": {
     "th_s": 54.0,
     "Bo": 0.5021,
-    "t_tot": 40.0,
+    "t_tot": 50.0,
     "dt_mp": 0.05,
     "dt_rms": 0.05,
     "dt_pln": 0.25,
@@ -46,46 +46,54 @@
     "case2_ygrid.txt": "ic_r4/case2_ygrid.txt",
     "ch_s_sha256": "2ad58fe0e60add5f095775cf32927cc9d79a78041b880f9b0c3aba3c01c3037b"
   },
-  "oracle": {},
+  "oracle": {
+    "pinched_by_end": {
+      "is_true": true
+    },
+    "t_pinch": {
+      "band": [38.0, 43.0]
+    },
+    "V_pinch": {
+      "band": [2.6, 3.5]
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 0.3
+    }
+  },
   "hard_checks": {
     "exit_code": 0,
     "files": [
       "run_info.txt",
       "ycg.txt",
-      "diag_v_int.txt",
-      "ch.bin",
-      "ux.bin",
-      "uy.bin",
-      "uz.bin"
+      "diag_v_int.txt"
     ],
     "all_finite": true,
     "ic_checksum_ch_s": true
   },
   "reference": {
-    "landmark_drift_max": 0.005772520148975779,
-    "volume_rel_drift_abs": 0.016663787475346338,
-    "cg_abs_drift": 0.0026329749999999263,
-    "umax_cap": 0.0321419612,
-    "u_int_rms_cap": 0.00523726968,
-    "Ifrac_settled_slope_per10t": 0.5235237357227563,
-    "M_int_w_rel_drift_abs": 0.00015969130426496392
+    "t_pinch": 40.06,
+    "V_pinch": 3.061808,
+    "npos_wall": {"t=39.81": 7, "t=40.06": 0},
+    "M_int_w_rel_drift_pct_per_10t": {"0-50": 0.065, "0-80": 0.069, "postpinch-40.06-50": 0.0833},
+    "U_inf_post_last10t": {"40.06-50": 0.02467, "70-80-ext": 0.03342},
+    "umax_max": 0.11894,
+    "t_dep": 31.8,
+    "V0": 3.173207,
+    "t_end_case": 49.83
   },
-  "reference_note": "measured on zarm-b200 at 05ebfee (t_tot=1.0); re-gated oracle 4/4 PASS at 27ac8d1: shape/currents/M_int_w only; indicator drifts report-only (Yue Cn=0.05 redistribution)",
+  "reference_note": "measured on the campaign ext run (cluster dir case3_r4_plus50pct_ext, zarm-b200, binary 12ccaed, t_tot=80); the case truncates at t_tot=50 (last plane 49.83), which contains creep, lift-off, pinch (40.06) and the post-pinch jet (umax 0.1189 at t=40.9) but not the terminal-rise window. The pinch-time gate is deliberately wide: the campaign's registered precision band [40.5, 42.5] missed the measured 40.06 (prediction P18, scorecard in validation.tex); the gate tests occurrence and volume, not precise timing. Re-verified 2026-12-07 from ycg.txt, diag_v_int.txt and wall-row plane decodes.",
   "reported_not_gated": {
-    "note": "indicator metrics at Cn=0.05 carry the known Yue interface-thickness redistribution plus initial relaxation; mass is guarded by M_int_w, not by the c>=0 indicator",
-    "volume_rel_drift_abs": {
-      "max": 0.005
-    },
-    "cg_abs_drift": {
-      "max": 0.001
-    },
-    "Ifrac_settled_slope_per10t": {
-      "max": 0.01
-    }
+    "note": "confined-rise characterization (not gated): post-pinch rise in this channel is geometry-set; the campaign measured U_inf = 0.0334 = 0.30 U_HR at both rungs (confinement-slug regime, R_eq/R_c ~ 0.5), so the Hadamard-Rybczynski terminal velocity is NOT a valid oracle at this confinement. U_inf_post_last10t at t_end=50 reports the still-accelerating rise (settling ~16t, campaign P24 MISS).",
+    "U_inf_post_last10t": {},
+    "umax_max": {},
+    "V_rel_end": {},
+    "t_cross_below_fold": {}
   },
   "design": {
     "V_code_target": 3.173,
     "R_eq": 0.9116,
-    "ycg_stop": 3.7884
+    "ycg_stop": 3.7884,
+    "V_fold": 2.1153,
+    "offset_from_fold": 0.5
   }
 }
