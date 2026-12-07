@@ -363,6 +363,16 @@ signed normal distance $d$, on the exact packed spectral grid layout
 \texttt{ch\_s.bin} is pinned by its sha256 in the case JSON; the runner
 hard-fails on a checksum mismatch.
 
+\emph{IC artifact note (fixed):} \texttt{gen\_ic.py} versions before the
+axis-needle fix seeded a phantom zero-radius needle of near-zero $c$ along
+the revolve axis above the drop apex (rows with $y \geq h_{apex}$ got
+$d = -R$, hence $c = \tanh(-R/(\sqrt{2}Cn))$, i.e.\ $c=0$ on the axis).
+It is present in the $t=0$ planes of the committed case-2/case-3 ICs, heals
+within $\sim 1$ code time, and affects no scored quantity ($V_{drop}$, wall
+rows, diagnostics). The fix sets $d = (h_{apex}-y)-R$ above the apex; only
+ICs generated after the fix are needle-free. The committed ICs of the
+completed scored runs are deliberately left unchanged.
+
 The member volume is $V = 0.751974\,\lambda^3$ in capillary-length units
 ($V = 2.1136$ code units), which sits at $0.999\,V^{*}$ of the fold
 (departure) volume $V^{*} = 0.7526\,\lambda^3$ of this family: the

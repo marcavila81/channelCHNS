@@ -105,7 +105,10 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
             alpha = math.atan(slope)
         else:
             alpha = 0.0
-        d = (rs - R) * math.cos(alpha)             # signed distance, positive inside
+        if yi < mh_code:
+            d = (rs - R) * math.cos(alpha)         # signed distance, positive inside
+        else:
+            d = (mh_code - yi) - R                 # above the apex: distance to the apex cap, gas elsewhere
         A[i] = np.tanh(d / (math.sqrt(2.0) * Cn))
 
     # forward FFT: full complex FFT over x (NXP), R2C over the last (z) dim

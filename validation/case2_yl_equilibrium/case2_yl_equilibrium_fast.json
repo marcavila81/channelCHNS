@@ -1,7 +1,7 @@
 {
   "name": "case2_yl_equilibrium_fast",
   "case_type": "yl_equilibrium",
-  "description": "Young-Laplace equilibrium drop (variable density rho_r=0.95, Bo=0.5021) started from the analytic YL member via -Drestart=1 IC files (gen_ic.py, sxz3 grid). Fast oracle: landmark drift, volume/cg drift, spurious currents, Ifrac settled slope, mu-flatness reported (first use of that instrument). (NY,Cn,dt)=(129,0.05,5e-4) is an existing 5-pt wall-row table entry, so the wall fix is ACTIVE. Oracle gates shape/currents/honest volume (M_int_w) only; indicator drifts are report-only.",
+  "description": "Young-Laplace equilibrium drop (variable density rho_r=0.95, Bo=0.5021) started from the analytic YL member via -Drestart=1 IC files (gen_ic.py, sxz3 grid). Fast oracle: landmark drift, volume/cg drift, spurious currents, Ifrac settled slope, mu-flatness reported (first use of that instrument). (NY,Cn,dt)=(129,0.05,5e-4) is an existing 5-pt wall-row table entry, so the wall fix is ACTIVE. Oracle gates shape/currents/honest volume (M_int_w) only; indicator drifts are report-only. IC note: the committed ch_s.bin predates the gen_ic.py axis-needle fix (see validation.tex IC artifact note); the needle is present in t=0 planes, heals within ~1 code time, and affects no scored quantity.",
   "binary": "../../code/wnCH_NS",
   "build_flags": "-DNY=129 -DNX=78 -DNZ=39 -DLX=3.0 -DLY=5.0 -DLZ=3.0 -DCn=0.05 -Ddt=5e-4 -Drho_r=0.95 -DRe=10 -Drestart=1",
   "runtime_input": {
