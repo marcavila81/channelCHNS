@@ -1,0 +1,17 @@
+{
+  "sha256_ch_s": "2ad58fe0e60add5f095775cf32927cc9d79a78041b880f9b0c3aba3c01c3037b",
+  "sha256_ux_s": "d99b9249bc00dad75d3701e2c20e4458514613fe9c754fe2b97430a0a57a490d",
+  "sha256_uy_s": "d99b9249bc00dad75d3701e2c20e4458514613fe9c754fe2b97430a0a57a490d",
+  "sha256_uz_s": "d99b9249bc00dad75d3701e2c20e4458514613fe9c754fe2b97430a0a57a490d",
+  "V_code": 3.173,
+  "sB": 1.4112530362921232,
+  "member_V_lam": 0.751973703956405,
+  "h_code": 2.0826,
+  "r0_code": 0.42025266850204884,
+  "pin_r0": 0.4202526685,
+  "scale_s": 1.257586,
+  "V_code_target": 3.173,
+  "R_eq": 0.9116,
+  "rung": "r4_plus50pct",
+  "note": "exact restart artifacts consumed by the scored campaign runs case3_r4_plus50pct (+ext); pulled from the cluster, NOT regenerated. Pre-axis-needle-fix gen_ic (see validation.tex IC artifact note)."
+}
