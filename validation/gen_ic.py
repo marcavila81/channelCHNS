@@ -41,14 +41,52 @@ def yl_member_code(case_deg, V_lam, sB):
     return mh_lam * sB, r_at_code, mem
 
 
-def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir):
+def pinned_scaled_member(case_deg, V_lam, sB, r0_code, s):
+    """Member scaled by s about the wall contact point, contact line PINNED at
+    r0: h' = s*h, r'(h') = max(r0 + s*(r_s(h'/s) - r0), 0) (negative-r remnant
+    clamped to the axis). Returns (mh_code, r_at, V_code)."""
+    mh, r_at, mem = yl_member_code(case_deg, V_lam, sB)
+    mh2 = s * mh
+    def r_at2(h_code):
+        if h_code >= mh2: return 0.0
+        return max(r0_code + s * (r_at(h_code / s) - r0_code), 0.0)
+    # volume of the scaled profile: V = int pi r'^2 dh'
+    hs = np.linspace(0.0, mh2, 20001)
+    rs = np.array([r_at2(h) for h in hs])
+    V = float(np.trapz(math.pi * rs**2, hs))
+    return mh2, r_at2, V
+
+
+def solve_pinned_s(case_deg, V_lam, sB, r0_code, V_target):
+    """Bisection for s with V_pinned(s) = V_target (code^3)."""
+    lo, hi = 0.5, 4.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        _, _, V = pinned_scaled_member(case_deg, V_lam, sB, r0_code, mid)
+        if V < V_target: lo = mid
+        else: hi = mid
+    s = 0.5 * (lo + hi)
+    _, _, V = pinned_scaled_member(case_deg, V_lam, sB, r0_code, s)
+    return s, V
+
+
+def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
+        pin_r0=None, V_code_target=None):
     NXP = NX + NX // 2
     NZP = NZ + NZ // 2
     sB = Rad / math.sqrt(Bo)          # lambda in code units
     mh_code, r_at, mem = yl_member_code(case_deg, V_lam_target, sB)
     V_code = mem["V"] * sB**3
-    print(f"member: V={mem['V']:.6f} lam^3 = {V_code:.6f} code^3 (target {V_lam_target:.4f} lam^3); "
-          f"h={mem['h']*sB:.4f} r0={mem['r0']*sB:.4f} code")
+    r0_code = mem["r0"] * sB
+    if pin_r0 is not None:
+        # pinned-contact-line scaled member hitting V_code_target
+        s, V_code = solve_pinned_s(case_deg, V_lam_target, sB, r0_code, V_code_target)
+        mh_code, r_at, _ = pinned_scaled_member(case_deg, V_lam_target, sB, r0_code, s)
+        print(f"pinned scale: s={s:.6f} (pin r0={r0_code:.6f}) -> V={V_code:.6f} code^3 "
+              f"(target {V_code_target:.4f}); h={mh_code:.4f} code")
+    else:
+        print(f"member: V={mem['V']:.6f} lam^3 = {V_code:.6f} code^3 (target {V_lam_target:.4f} lam^3); "
+              f"h={mem['h']*sB:.4f} r0={mem['r0']*sB:.4f} code")
 
     # grids
     y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1))) for i in range(NY)])
@@ -95,12 +133,18 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir):
         with open(os.path.join(outdir, nm), "wb") as f:
             f.write(zero.tobytes())
 
-    # profile polyline (r, height above wall) in code units, from the member
-    mh_lam, r_at_lam = v5.member_interp(mem)
+    # profile polyline (r, height above wall) in code units
     with open(os.path.join(outdir, "case2_yl_profile.txt"), "w") as f:
-        f.write("# r height_above_wall (code units); YL member at V=%.6f lam^3\n" % mem["V"])
-        for hL in np.linspace(0, mh_lam, 400):
-            f.write("%.10f %.10f\n" % (r_at_lam(hL) * sB, hL * sB))
+        if pin_r0 is not None:
+            f.write("# r height_above_wall (code units); pinned-contact-line scaled member, "
+                    "s=%.8f, V=%.6f code^3\n" % (s, V_code))
+            for h in np.linspace(0, mh_code, 400):
+                f.write("%.10f %.10f\n" % (r_at(h), h))
+        else:
+            mh_lam, r_at_lam = v5.member_interp(mem)
+            f.write("# r height_above_wall (code units); YL member at V=%.6f lam^3\n" % mem["V"])
+            for hL in np.linspace(0, mh_lam, 400):
+                f.write("%.10f %.10f\n" % (r_at_lam(hL) * sB, hL * sB))
     with open(os.path.join(outdir, "case2_ygrid.txt"), "w") as f:
         f.write("# Chebyshev y values, LY/2*(1-cos(pi*i/(NY-1)))\n")
         for i in range(NY):
@@ -109,8 +153,13 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir):
     sha = hashlib.sha256(open(os.path.join(outdir, "ch_s.bin"), "rb").read()).hexdigest()
     print(f"wrote {outdir}/ch_s.bin ux_s.bin uy_s.bin uz_s.bin case2_yl_profile.txt case2_ygrid.txt")
     print(f"sha256(ch_s.bin) = {sha}")
-    return {"sha256_ch_s": sha, "V_code": V_code, "sB": sB, "member_V_lam": mem["V"],
-            "h_code": mem["h"] * sB, "r0_code": mem["r0"] * sB}
+    info = {"sha256_ch_s": sha, "V_code": V_code, "sB": sB, "member_V_lam": mem["V"],
+            "h_code": mh_code, "r0_code": r0_code}
+    if pin_r0 is not None:
+        info["pin_r0"] = pin_r0
+        info["scale_s"] = s
+        info["V_code_target"] = V_code_target
+    return info
 
 
 def main():
@@ -126,9 +175,15 @@ def main():
     ap.add_argument("--Bo", type=float, default=0.5021)
     ap.add_argument("--Rad", type=float, default=1.0)
     ap.add_argument("--V_lam", type=float, default=0.7520, help="target member volume in lambda^3")
+    ap.add_argument("--pin_r0", type=float, default=None,
+                    help="pin the contact line at this r0 (code units) and scale the member "
+                         "about the contact point by s, solved so V = --V_code_target")
+    ap.add_argument("--V_code", type=float, default=None,
+                    help="target IC volume in code^3 for --pin_r0 mode")
     ap.add_argument("--outdir", required=True)
     a = ap.parse_args()
-    info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad, a.V_lam, a.outdir)
+    info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad, a.V_lam, a.outdir,
+               pin_r0=a.pin_r0, V_code_target=a.V_code)
     with open(os.path.join(a.outdir, "ic_info.json"), "w") as f:
         json.dump(info, f, indent=2)
 

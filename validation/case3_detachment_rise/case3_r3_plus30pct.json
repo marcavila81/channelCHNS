@@ -1,0 +1,88 @@
+{
+  "name": "case3_r3_plus30pct",
+  "case_type": "detachment_rise",
+  "description": "case3 detachment-rise rung r3_plus30pct: arm-A config (Cn=0.025, 257x156x78, dt=5e-4, wall-fix (257,0.025,5e-4) ACTIVE), t_tot=40, pinned-contact-line scaled IC V=2.7499 code^3 (R_eq=0.8691), ycg_stop=3.8309. Report-only (oracle {}).",
+  "binary": "../../code/wnCH_NS",
+  "build_flags": "-DNY=257 -DNX=156 -DNZ=78 -DLX=3.0 -DLY=5.0 -DLZ=3.0 -DCn=0.025 -Ddt=5e-4 -Drho_r=0.95 -DRe=10 -Drestart=1",
+  "runtime_input": {
+    "th_s": 54.0,
+    "Bo": 0.5021,
+    "t_tot": 40.0,
+    "dt_mp": 0.05,
+    "dt_rms": 0.05,
+    "dt_pln": 0.25,
+    "dt_bin": 50.0,
+    "ycg_stop": 3.8309,
+    "outdir": "output"
+  },
+  "compile_time": {
+    "rho_r": 0.95,
+    "mu_r": 1.0,
+    "Cn": 0.025,
+    "Re": 10.0,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "grid": {
+      "NY": 257,
+      "NX": 156,
+      "NZ": 78
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 3.0
+    }
+  },
+  "ic_files": {
+    "ch_s.bin": "ic_r3/ch_s.bin",
+    "ux_s.bin": "ic_r3/ux_s.bin",
+    "uy_s.bin": "ic_r3/uy_s.bin",
+    "uz_s.bin": "ic_r3/uz_s.bin",
+    "case2_yl_profile.txt": "ic_r3/case2_yl_profile.txt",
+    "case2_ygrid.txt": "ic_r3/case2_ygrid.txt",
+    "ch_s_sha256": "6ee55e6181a27390d14934c171f67c5fbda92a9a90825c3884468d158a1d7216",
+    "V_code_target": 2.7499,
+    "R_eq": 0.8691
+  },
+  "oracle": {},
+  "hard_checks": {
+    "exit_code": 0,
+    "files": [
+      "run_info.txt",
+      "ycg.txt",
+      "diag_v_int.txt",
+      "ch.bin",
+      "ux.bin",
+      "uy.bin",
+      "uz.bin"
+    ],
+    "all_finite": true,
+    "ic_checksum_ch_s": true
+  },
+  "reference": {
+    "landmark_drift_max": 0.005772520148975779,
+    "volume_rel_drift_abs": 0.016663787475346338,
+    "cg_abs_drift": 0.0026329749999999263,
+    "umax_cap": 0.0321419612,
+    "u_int_rms_cap": 0.00523726968,
+    "Ifrac_settled_slope_per10t": 0.5235237357227563,
+    "M_int_w_rel_drift_abs": 0.00015969130426496392
+  },
+  "reference_note": "measured on zarm-b200 at 05ebfee (t_tot=1.0); re-gated oracle 4/4 PASS at 27ac8d1: shape/currents/M_int_w only; indicator drifts report-only (Yue Cn=0.05 redistribution)",
+  "reported_not_gated": {
+    "note": "indicator metrics at Cn=0.05 carry the known Yue interface-thickness redistribution plus initial relaxation; mass is guarded by M_int_w, not by the c>=0 indicator",
+    "volume_rel_drift_abs": {
+      "max": 0.005
+    },
+    "cg_abs_drift": {
+      "max": 0.001
+    },
+    "Ifrac_settled_slope_per10t": {
+      "max": 0.01
+    }
+  }
+}
