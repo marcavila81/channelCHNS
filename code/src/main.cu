@@ -163,13 +163,13 @@ int main(int argc, const char* argv[]){
  snprintf(Nme,sizeof(Nme),"%s",OUT);
  // Run-info header: prepended to the ycg file, and stored as run_info.txt
  // next to the binary outputs (raw .bin files stay headerless)
- { char ycgfile[512], rif[512];
+ { char ycgfile[528], rif[528];
    sprintf(ycgfile,"%sycg.txt",Nme);
    sprintf(rif,"%srun_info.txt",Nme);
    FILE *f1=fopen(ycgfile,"w"); if(f1){write_run_header(f1,th_s,Bo,We); fclose(f1);}
    FILE *f2=fopen(rif,"w");     if(f2){write_run_header(f2,th_s,Bo,We); fclose(f2);}
    // diag_v_int.txt: one header line, then one row per output event (append in wrt_diag)
-   char dfile[512];
+   char dfile[528];
    sprintf(dfile,"%sdiag_v_int.txt",Nme);
    FILE *f3=fopen(dfile,"w");
    if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int  M_int_w_s  Ifrac_s  I0_s  I1_s  cmax  cmin  S_liq_ex  S_gas_ex   (code units; M_int/M_c raw flat sums, M_int_w dy-weighted phase volume, M_int_w_int same but interior band 0.5<y<LY-0.5 only; _s columns are signed cublasSdot sums; cmax/cmin global c extrema over physical cells, S_liq_ex/S_gas_ex raw excess sums max(c-1,0) / max(-1-c,0))\n"); fclose(f3);}
