@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""case3 detachment-rise analysis. Usage: analysis_case3.py <rung_dir> [rung_name]
+"""case3 detachment-rise analysis (Task 5). Usage: case3_analysis.py <rung_dir> <rung_name>
 Prints per-rung metrics, scores P2-P7 (inline bands from the Part 6 prompt),
 writes landmarks.png + metrics.json into the rung dir."""
 import numpy as np, math, glob, os, json, sys
@@ -113,7 +113,58 @@ fig,ax=plt.subplots(1,1,figsize=(6,4))
 ax.semilogy(t,Sle,'o-',ms=2,label='S_liq_ex'); ax.semilogy(t,Sge,'s-',ms=2,label='S_gas_ex'); ax.legend(); ax.set_xlabel('t'); ax.set_title('excess sums')
 fig.tight_layout(); fig.savefig(D+'/diag_excess.png',dpi=150); plt.close(fig)
 
-metrics={"rung":NAME,"t_end":float(tsY[-1]),"V0":float(vol[0]),"V_end":float(vol[-1]),
+# (a) pinch detection: first plane whose wall row has no positive cells
+#     (fallback: first plane with r0 < 0.02)
+t_pinch=None; V_pinch=None
+for i in range(len(ts)):
+    c=np.fromfile(plns[i],dtype='<f4').reshape(NY,NXP)
+    if not np.any(c[0,:]>0.0):
+        t_pinch=float(ts[i]); break
+if t_pinch is None:
+    for i in range(len(ts)):
+        if R0[i]<0.02:
+            t_pinch=float(ts[i]); break
+if t_pinch is not None:
+    V_pinch=float(np.interp(t_pinch,tsY,vol))
+print(f"t_pinch={t_pinch}  V_drop(t_pinch)={V_pinch:.4f}" if t_pinch is not None else "t_pinch: none detected")
+
+# (b) post-pinch terminal ycg slope: LS over the last 10t before stop/end
+t_end=float(tsY[-1])
+m=(tsY>=t_end-10.0)&(tsY<=t_end)
+U_inf_post=float(np.polyfit(tsY[m],ycg[m],1)[0]) if m.sum()>2 else float('nan')
+print(f"U_inf_post (last 10t [{t_end-10:.1f},{t_end:.1f}]): {U_inf_post:.5f}")
+
+# (c) post-pinch velocity relaxation: window velocities, exponential tau + ringing
+tau=float('nan'); ring=float('nan')
+if t_pinch is not None:
+    mp=(tsY>t_pinch)&(tsY<=t_end)
+    if mp.sum()>4:
+        win=[]
+        for a in np.arange(t_pinch, t_end, 2.0):
+            mm=(tsY>=a)&(tsY<a+2.0)
+            if mm.sum()>2: win.append((a+1.0, float(np.polyfit(tsY[mm],ycg[mm],1)[0])))
+        wt=np.array([w[0] for w in win]); wu=np.array([w[1] for w in win])
+        res=wu-U_inf_post
+        # ringing amplitude: max |residual| in the settling window (~1.3 code t after pinch)
+        ms=wt<=t_pinch+1.3
+        ring=float(np.max(np.abs(res[ms]))) if ms.any() else float(np.max(np.abs(res)))
+        # tau from LS on log|residual| over the post-pinch decay (clip tiny values)
+        ok=np.abs(res)>1e-6
+        if ok.sum()>2:
+            tau=float(-1.0/np.polyfit(wt[ok]-t_pinch, np.log(np.abs(res[ok])),1)[0])
+        print(f"post-pinch window velocities: {np.round(wu,5).tolist()}")
+        print(f"tau (exp relaxation of U-U_inf_post) = {tau:.3f} code t; ringing amp (first 1.3t) = {ring:.5f}")
+
+# (d) M_int_w drift %/10t over the post-pinch rise
+if t_pinch is not None:
+    mp=(t>=t_pinch)&(t<=t_end)
+    if mp.sum()>2:
+        p5p=float(abs(np.polyfit(t[mp],Mw[mp],1)[0])*10/Mw[0]*100)
+        print(f"P5 post-pinch: |M_int_w slope| = {p5p:.4f}%/10t over [{t_pinch:.1f},{t_end:.1f}]")
+    else: p5p=float('nan')
+else: p5p=float('nan')
+
+metrics={"rung":NAME,"t_end":t_end,"V0":float(vol[0]),"V_end":float(vol[-1]),
          "M_int_w_rel_drift":float(Mw[-1]/Mw[0]-1),"U_inf_last10t":U_inf,
          "U_window_scatter_last3":float(np.std(sl)) if len(sl)>1 else None,
          "t_dep":float(t_dep) if not np.isnan(t_dep) else None,
@@ -121,6 +172,8 @@ metrics={"rung":NAME,"t_end":float(tsY[-1]),"V0":float(vol[0]),"V_end":float(vol
          "We_d":float(We_d),"umax_max":float(umax.max()),
          "min_r0":float(R0.min()),"P5_pct_per_10t":float(p5) if m.sum()>2 else None,
          "h":[float(H[0]),float(H[-1])],"r0":[float(R0[0]),float(R0[-1])],"rmax":[float(RM[0]),float(RM[-1])],
-         "slopes_10t":{str(k):v for k,v in slopes.items()}}
+         "slopes_10t":{str(k):v for k,v in slopes.items()},
+         "t_pinch":t_pinch,"V_pinch":V_pinch,"U_inf_post":U_inf_post,
+         "tau":tau,"ringing_amp":ring,"P5_post_pct_per_10t":p5p}
 json.dump(metrics,open(D+'/metrics.json','w'),indent=2)
 print("wrote metrics.json + 4 PNGs into", D)
