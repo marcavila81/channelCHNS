@@ -240,12 +240,15 @@ void wrt_pln(float *c_pln,float *flag,float th_s,float Bo){
 static char   diag_dir[300]={"\0"};
 static float  diag_umax=0.0f, diag_urms=0.0f, diag_I0=0.0f, diag_I0_ref=0.0f, diag_Mplus=0.0f, diag_Mplus_w=0.0f, diag_Mplus_wi=0.0f;
 static float diag_I1s=0.0f, diag_I0s=0.0f, diag_Mplus_ws=0.0f, diag_I0s_ref=0.0f;
+static float diag_cmax=0.0f, diag_cmin=0.0f, diag_S_liq_ex=0.0f, diag_S_gas_ex=0.0f;
 void setDiagDir(const char* nme){ snprintf(diag_dir,sizeof(diag_dir),"%s",nme); }
 void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,
-                 float Mplus_wi,float I1s,float I0s,float Mplus_ws){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; diag_I1s=I1s; diag_I0s=I0s; diag_Mplus_ws=Mplus_ws; }
+                 float Mplus_wi,float I1s,float I0s,float Mplus_ws,
+                 float cmax,float cmin,float S_liq_ex,float S_gas_ex){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; diag_I1s=I1s; diag_I0s=I0s; diag_Mplus_ws=Mplus_ws; diag_cmax=cmax; diag_cmin=cmin; diag_S_liq_ex=S_liq_ex; diag_S_gas_ex=S_gas_ex; }
 // wrt_diag owns ONLY the file write of diag_v_int.txt (append mode, like wrt_ycg).
 // Columns (code units): t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int
-//                       M_int_w_s  Ifrac_s  I0_s  I1_s   (signed _s columns appended)
+//                       M_int_w_s  Ifrac_s  I0_s  I1_s  cmax  cmin  S_liq_ex  S_gas_ex
+//                       (signed _s columns appended; c-saturation columns appended last)
 // Raw code-unit velocities, no rescaling. We = rho_ref U^2 R/sigma with
 // rho_ref = liquid = 1 (carrier-reference convention).
 // M_int = 0.5*sum(c+1), M_c = sum(c) over the Nphys = NY*NXP*(2*NZP-2)
@@ -260,6 +263,10 @@ void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,
 // sign); the _s columns are the signed (algebraic) sums of the same arrays
 // via cublasSdot with a ones vector: M_int_w_s, Ifrac_s, I0_s, I1_s.
 // M_int_w - M_int_w_s = 2 x (dy-weighted undershoot mass below c=-1, code^3).
+// cmax/cmin = global max/min of c over the Nphys physical cells (zero-padded
+// entries excluded); S_liq_ex = sum max(c-1,0), S_gas_ex = sum max(-1-c,0)
+// over the same cells (raw flat cell sums, no weights) -- c-saturation
+// diagnostics for the bulk super-saturation plateau.
 void wrt_diag(float *flag,float We){
  char file[512];   float t=flag[1];
  sprintf(file,"%sdiag_v_int.txt",diag_dir);
@@ -276,8 +283,9 @@ void wrt_diag(float *flag,float We){
  double I0_s=(double)diag_I0s;   // raw code units, same convention as internal I0
  double I1_s=(double)diag_I1s;   // raw code units, same convention as internal I1
  FILE *ptr=fopen(file,"a");
- fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
+ fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
          t,diag_umax,diag_urms,Ifrac,M_int,M_c,M_int_w,M_int_w_int,
-         M_int_w_s,Ifrac_s,I0_s,I1_s);
+         M_int_w_s,Ifrac_s,I0_s,I1_s,
+         diag_cmax,diag_cmin,(double)diag_S_liq_ex,(double)diag_S_gas_ex);
  fclose(ptr); return;
 }// END WRITE DIAG......................................................../

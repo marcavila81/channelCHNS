@@ -33,6 +33,10 @@ static void write_run_header(FILE *f,float th_s,float Bo,float We){
   fprintf(f,"#   t      : time\n");
   fprintf(f,"#   <y>_cg : center-of-gravity height of the drop (c>=0 region)\n");
   fprintf(f,"#   V_drop : drop volume, indicator c>=0 (code units)\n");
+  fprintf(f,"# columns of diag_v_int.txt: t umax u_int_rms Ifrac M_int M_c M_int_w\n");
+  fprintf(f,"#   M_int_w_int M_int_w_s Ifrac_s I0_s I1_s cmax cmin S_liq_ex S_gas_ex\n");
+  fprintf(f,"#   (code units; _s columns signed cublasSdot; cmax/cmin global c extrema\n");
+  fprintf(f,"#   over physical cells; S_liq_ex/S_gas_ex raw sums max(c-1,0)/max(-1-c,0))\n");
 }
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 int main(int argc, const char* argv[]){
@@ -168,7 +172,7 @@ int main(int argc, const char* argv[]){
    char dfile[300];
    sprintf(dfile,"%sdiag_v_int.txt",Nme);
    FILE *f3=fopen(dfile,"w");
-   if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int  M_int_w_s  Ifrac_s  I0_s  I1_s   (code units; M_int/M_c raw flat sums, M_int_w dy-weighted phase volume, M_int_w_int same but interior band 0.5<y<LY-0.5 only; _s columns are signed cublasSdot sums)\n"); fclose(f3);}
+   if(f3){ fprintf(f3,"# t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int  M_int_w_s  Ifrac_s  I0_s  I1_s  cmax  cmin  S_liq_ex  S_gas_ex   (code units; M_int/M_c raw flat sums, M_int_w dy-weighted phase volume, M_int_w_int same but interior band 0.5<y<LY-0.5 only; _s columns are signed cublasSdot sums; cmax/cmin global c extrema over physical cells, S_liq_ex/S_gas_ex raw excess sums max(c-1,0) / max(-1-c,0))\n"); fclose(f3);}
    setDiagDir(Nme);
  }
  // k=0 budget meter (measurement only, mod_meter.cu): build the float64

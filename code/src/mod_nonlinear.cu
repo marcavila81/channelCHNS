@@ -448,6 +448,10 @@ static float *wint;   // dedicated scratch for the M_int mass diagnostic (c+1)
 static float *wintw;  // same, dy-weighted: (c+1)*dy_i per cell (M_int_w)
 static float *wband;  // same, dy-weighted, interior band 0.5<y<LY-0.5 only (M_int_w_int)
 static float *wones;  // ones vector for signed cublasSdot reductions
+static float *wexL;   // scratch: max(c-1,0) per physical cell (liquid excess sum S_liq_ex)
+static float *wexG;   // scratch: max(-1-c,0) per physical cell (gas excess sum S_gas_ex)
+static float *cmaxd;  // device scalar: global max c over physical cells
+static float *cmind;  // device scalar: global min c over physical cells
 static float *c_pln;
 static double *y;
 static void calcNonlinear(vfield u,vfield d1u,vfield d2u,vfield d3u,float2 *cK,vfield dc);
@@ -623,13 +627,24 @@ static void wrapycg(float2 *ycg,float2 *bbl,float2 *c_p){
 // KERNEL FOR SPURIOUS-CURRENT DIAGNOSTICS (measurement only, no math change) /
 // Physical padded space, same grid/indexing as wycg_k:
 //   A = |u|^2,  B = (1-c^2)|u|^2,  C = (1-c^2)
+//   G = max(c-1,0), H = max(-1-c,0)  (c-saturation excess, physical cells only)
+// plus global cmax/cmin over physical cells via atomic float max/min
+__device__ inline void atomicMaxF(float* addr,float v){
+  int* a=(int*)addr; int old=*a, assumed;
+  do{ assumed=old; old=atomicCAS(a,assumed,__float_as_int(fmaxf(v,__int_as_float(assumed)))); }while(assumed!=old);
+}
+__device__ inline void atomicMinF(float* addr,float v){
+  int* a=(int*)addr; int old=*a, assumed;
+  do{ assumed=old; old=atomicCAS(a,assumed,__float_as_int(fminf(v,__int_as_float(assumed)))); }while(assumed!=old);
+}
 static __global__ void wdiag_k(float* A,float* B,float* C,float* D,float* E,float* F,
-		float* uxK,float* uyK,float* uzK,float* cK,double* yK){
+		float* G,float* H,
+		float* uxK,float* uyK,float* uzK,float* cK,double* yK,float* cmaxp,float* cminp){
   int k=blockIdx.x*blockDim.x+threadIdx.x;
   int i=blockIdx.y*blockDim.y+threadIdx.y;
   int ix=k/(2*NZP), l=k%(2*NZP), h=i*(2*NXP*NZP)+k;
   if(l>=2*NZP || ix>=NXP || i>=NY){return;}
-  if(l>=2*NZP-2){A[h]=0.0f; B[h]=0.0f; C[h]=0.0f; D[h]=0.0f; E[h]=0.0f; F[h]=0.0f; return;}
+  if(l>=2*NZP-2){A[h]=0.0f; B[h]=0.0f; C[h]=0.0f; D[h]=0.0f; E[h]=0.0f; F[h]=0.0f; G[h]=0.0f; H[h]=0.0f; return;}
   float ux=uxK[h], uy=uyK[h], uz=uzK[h], c=cK[h];
   float u2=ux*ux+uy*uy+uz*uz;
   float w=1.0f-c*c;
@@ -640,14 +655,19 @@ static __global__ void wdiag_k(float* A,float* B,float* C,float* D,float* E,floa
   float yphys = float(yK[i]);
   bool inband = (yphys > 0.5f) && (yphys < (float)LY - 0.5f);
   A[h]=u2; B[h]=w*u2; C[h]=w; D[h]=c+1.0f; E[h]=(c+1.0f)*dy;
-  F[h]= inband ? (c+1.0f)*dy : 0.0f; return;
+  F[h]= inband ? (c+1.0f)*dy : 0.0f;
+  G[h]=fmaxf(c-1.0f,0.0f); H[h]=fmaxf(-1.0f-c,0.0f);
+  atomicMaxF(cmaxp,c); atomicMinF(cminp,c); return;
 }
 // Wrapper: launch kernel + cublas reductions on the EXISTING handle, then
 // hand the reduced values to mod_io (wrt_diag owns only the file write)
 static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfield u_p,float2* c_p){
   dim3 grid,block; block.x=block_size;
   grid.x=(2*NXP*NZP+block.x-1)/block.x; grid.y=NY;
-  wdiag_k<<<grid,block>>>(A,B,C,D,E,F,(float*)u_p.x,(float*)u_p.y,(float*)u_p.z,(float*)c_p,y);
+  float cmax_init=-3.402823466e38f, cmin_init=3.402823466e38f;
+  CHECK_CUDART(cudaMemcpy(cmaxd,&cmax_init,sizeof(float),cudaMemcpyHostToDevice));
+  CHECK_CUDART(cudaMemcpy(cmind,&cmin_init,sizeof(float),cudaMemcpyHostToDevice));
+  wdiag_k<<<grid,block>>>(A,B,C,D,E,F,wexL,wexG,(float*)u_p.x,(float*)u_p.y,(float*)u_p.z,(float*)c_p,y,cmaxd,cmind);
   cublasHandle_t h=getCublasHandle();
   int N=NY*NXP*2*NZP, imax=0; float amax=0.0f, I1=0.0f, I0=0.0f, Mplus=0.0f, Mplus_w=0.0f, Mplus_wi=0.0f;
   cublasCheck(cublasIsamax(h,N,A,1,&imax),"Isamax");
@@ -668,11 +688,18 @@ static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfiel
   cublasCheck(cublasSdot(h,N,B,1,wones,1,&I1s),"SdotB_signed");
   cublasCheck(cublasSdot(h,N,C,1,wones,1,&I0s),"SdotC_signed");
   cublasCheck(cublasSdot(h,N,E,1,wones,1,&Mplus_ws),"SdotE_signed");
+  // c-saturation diagnostics: global cmax/cmin over physical cells + excess sums
+  float cmax=0.0f, cmin=0.0f, S_liq_ex=0.0f, S_gas_ex=0.0f;
+  CHECK_CUDART(cudaMemcpy(&cmax,cmaxd,sizeof(float),cudaMemcpyDeviceToHost));
+  CHECK_CUDART(cudaMemcpy(&cmin,cmind,sizeof(float),cudaMemcpyDeviceToHost));
+  cublasCheck(cublasSasum(h,N,wexL,1,&S_liq_ex),"SasumG");
+  cublasCheck(cublasSasum(h,N,wexG,1,&S_gas_ex),"SasumH");
   if(!(I0>0.0f) || isnan(I0)){
     fprintf(stderr,"\n ERROR: diag I0 invalid (%g) -- aborting\n",(double)I0);
     exit(1);
   }
-  setDiagVals(umax,sqrtf(I1/I0),I0,Mplus,Mplus_w,Mplus_wi,I1s,I0s,Mplus_ws);
+  setDiagVals(umax,sqrtf(I1/I0),I0,Mplus,Mplus_w,Mplus_wi,I1s,I0s,Mplus_ws,
+              cmax,cmin,S_liq_ex,S_gas_ex);
   return;
 }
 
@@ -905,6 +932,10 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&wintw,size_pad));
   CHECK_CUDART(cudaMalloc(&wband,size_pad));
   CHECK_CUDART(cudaMalloc(&wones,size_pad));
+  CHECK_CUDART(cudaMalloc(&wexL,size_pad));
+  CHECK_CUDART(cudaMalloc(&wexG,size_pad));
+  CHECK_CUDART(cudaMalloc(&cmaxd,sizeof(float)));
+  CHECK_CUDART(cudaMalloc(&cmind,sizeof(float)));
   {int N=NY*NXP*2*NZP; dim3 b; b.x=block_size; dim3 g; g.x=(N+b.x-1)/b.x; g.y=1; g.z=1;
    wsetones_k<<<g,b>>>(wones,N);}
   return;
@@ -928,6 +959,7 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(c_p);       cudaFree(aux3);      cudaFree(y);
     cudaFree(BC_p);      cudaFree(auxBC);     cudaFree(c_pln);
     cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);    cudaFree(wones);
+    cudaFree(wexL);      cudaFree(wexG);     cudaFree(cmaxd);    cudaFree(cmind);
     cudaFree(k0rc); return;
 }// END NONLINEAR DESTROYER............................................../
 
