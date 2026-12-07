@@ -7,12 +7,6 @@
 /* Runtime run/output parameters, set from the input file in main.cu -------*/
 float t_tot, dt_mp, dt_rms, dt_pln, dt_bin;
 /*++++++++++++++++++++++++++++++ KERNELS +++++++++++++++++++++++++++++++++*/
-// KERNEL TO COPY TO UX EQUATION........................................../
-static __global__ void copyuxb_k(float2 *ux,float2 *u){  
-  // Index & Stopper
-  int i=blockIdx.x*blockDim.x+threadIdx.x; if(i>=NY){return;} int h=i*NX*NZ;  // Copy value
-  ux[h].x=u[i].x;  ux[h].y=0.0;   
-}// END KERNEL TO COPY TO UX EQUATION...................................../
 
 
 /*+++++++++++++++++++++++++++ INTERNAL FUNCTIONS +++++++++++++++++++++++++*/

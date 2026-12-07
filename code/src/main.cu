@@ -126,7 +126,7 @@ int main(int argc, const char* argv[]){
 #ifndef DEV
 #define DEV -1           // -1 = auto: pick the device with the most free memory
 #endif
- int dev=DEV;  clock_t begin = clock(); struct stat st = {0};
+ int dev=DEV;  clock_t begin = clock();
  if(dev<0){
    int ndev=0; CHECK_CUDART(cudaGetDeviceCount(&ndev));
    size_t best=0; dev=0;
@@ -137,7 +137,7 @@ int main(int argc, const char* argv[]){
  }
  printf("\nSetting device %d\n",dev); CHECK_CUDART(cudaSetDevice(dev));
  // INITIALIZATION +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- size_p sizes; sizes.Ny=NY; sizes.Nz=NZ; sizes.Nx=NX; char Nme[255]={0}; 
+ size_p sizes; sizes.Ny=NY; sizes.Nz=NZ; sizes.Nx=NX; char Nme[512]={0}; 
  // Initialize y grid and integration matrix
  double *y_h  =(double *)malloc(NY*sizeof(double));
  double *D_h  =(double *)malloc(NY*NY*sizeof(double));

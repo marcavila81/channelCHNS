@@ -109,7 +109,7 @@ void wrt_ycg(float2 *ycg,float2 *bbl,float *flag,float th_s,float Bo){
    // dz=LZ/(2*NZP-2) (uniform Fourier directions); centroid = S_ycg/S_Vl.
    S_ycg=S_ycg/S_Vl;   S_Vl=float(LX)*float(LZ)*S_Vl/float(NXP*(2*NZP-2));
    // Initialize
-   FILE *ptrf;  char Nme[256]={0};
+   FILE *ptrf;  char Nme[512]={0};
    // Write
    sprintf(Nme,"%sycg.txt",OUT);
    // Open the file

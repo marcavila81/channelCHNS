@@ -252,29 +252,6 @@ static __global__ void wraprhc_k(float *rcK,float *cK,float *lcK,
 
 
 
-// KERNEL TO COMPUTE RMS................................................../
-static __global__ void wrms_k(float *dux,float *duy,float *duz,float *uxK,
-                              float *uyK,float *uzK,float2 *u){
-  // Indexes of thread
-  int k=blockIdx.x*blockDim.x+threadIdx.x;
-  int i=blockIdx.y*blockDim.y+threadIdx.y;
-  // Stopper % index
-  if(k>=2*NXP*NZP || i>=NY){return;}  int h=i*(2*NXP*NZP)+k; 
-  // Read stuff
-  float um=0*u[i].x, ux=uxK[h], uy=uyK[h], uz=uzK[h];
-  // Write stuff
-  dux[h]=(ux)*(ux); duy[h]=uy*uy; duz[h]=uz*uz;
-}// END KERNEL TO COMPUTE THE RHS........................................./
-
-
-// KERNEL TO COPY TO UX EQUATION........................................../
-static __global__ void copyux_k(float2 *ru,float2 *du,float2 *ux,float2 *u){
-  // Index & Stopper
-  int i=blockIdx.x*blockDim.x+threadIdx.x; if(i>=NY){return;} int h=i*NX*NZ;
-  // Copy value
-  ru[i].x=du[h].x; ru[i].y=0.0; u[i].x=ux[h].x; u[i].y=0.0;
-}// END KERNEL TO COPY TO UX EQUATION...................................../
-
 // KERNEL TO COMPUTE THE CG OF THE BUBBLE................................./
 static __global__ void wycg_k(float* ycg,float* Vl,float *cK,double *yK){
   // Indexes of thread
@@ -467,7 +444,6 @@ static void calc_BC_CH(float2 *BC_p,float2 *c_p,float th_s);
 static void wraprhs(float2 *Lap,float2 *nn,float2 *nn_1);
 static void wraprhc1(float2 *aux2,float2 *c);
 static void wraprhc(float2 *rc,float2*c,float2 *lc,float2 *nc,float2 *nc_1);
-static void wraprms(vfield d2u,vfield u,float2 *ux);
 static void wrapycg(float2 *ycg,float2 *bbl,float2 *c_p);
 static void wrappln(float *c_pln,float2 *c_p);
 
@@ -604,16 +580,6 @@ static void wraprhs(float2 *Lap,float2 *nn,float2 *nn_1){
    // Call kernel
   wraprhs_k<<<grid,block>>>((float*)Lap,(float*)nn,(float*)nn_1); return;
 }// END WRAPPER OF ASEMBLE OF RHS........................................../
-
-// WRAPPER TO COMPUTE RMS................................................../
-static void wraprms(vfield d2u,vfield u,float2 *ux){
-   // Dimensions
-   dim3 grid,block; block.x=block_size;
-   grid.x=(2*NXP*NZP+block.x-1)/block.x;  grid.y=NY;
-   // Call kernel
-   wrms_k<<<grid,block>>>((float*)d2u.x,(float*)d2u.y,(float*)d2u.z,
-            (float*)u.x,  (float*)u.y,  (float*)u.z,ux); return;
-}// END WRAPPER TO COMPUTE RMS............................................./
 
 // WRAPPER TO COMPUTE THE POSITION OF THE CG OF THE BUBBLE................./
 static void wrapycg(float2 *ycg,float2 *bbl,float2 *c_p){
