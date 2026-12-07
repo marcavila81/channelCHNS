@@ -91,7 +91,8 @@ def run_case2(case, case_path, args):
             k = cr[-1]
             y_if[j] = y[k] + (0.0 - col[k]) * (y[k + 1] - y[k]) / (col[k + 1] - col[k])
         m = ~np.isnan(y_if) & (np.abs(x) <= pr[0])
-        h_mem = np.interp(np.abs(x[m]), pr, ph)
+        _o = np.argsort(pr)
+        h_mem = np.interp(np.abs(x[m]), pr[_o], ph[_o])
         print(f"shape vs member at t={t_end}: rms {np.sqrt(np.mean((y_if[m]-h_mem)**2)):.4e}, "
               f"mean {np.mean(y_if[m]-h_mem):+.4e} over |x|<=r0")
 
