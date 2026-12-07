@@ -428,11 +428,17 @@ ledger $M_{int,w}$, which is gated.
 
 Consistently, the measured $c = 0$ contour in the reference run sits on
 the analytic member to $O(Cn)$: over $|x| \le r_0$ at the final plane cut
-($t = 0.75$) the deviation has r.m.s.\ $6.4\times10^{-2}$ and mean
-$-5.3\times10^{-2} \approx -1.05\,Cn$, consistent with the same
-indicator-thickness physics and expected to shrink proportionally with
-$Cn$. These two numbers, like all reference values, live with the
-reference run, not in the oracle.
+($t = 0.75$) the vertical deviation of the interface from the member
+profile has r.m.s.\ $1.20\times10^{-2}$ and mean
+$-1.19\times10^{-2} \approx -0.24\,Cn$, consistent with the same
+indicator-thickness physics. (An earlier revision of this document quoted
+a mean of $-5.3\times10^{-2}$; that value was an artifact of an
+interpolation routine applied to the non-monotonic member profile and is
+corrected here.) The offset shrinks with $Cn$ sub-linearly: at
+$Cn = 0.025$ the same measurement gives $-2.8\times10^{-3}$, about a
+quarter of the screening value at half the $Cn$
+(Appendix~\ref{app:campaign}). These numbers, like all reference values,
+live with the reference run, not in the oracle.
 
 Two first-use instruments are reported without tolerance:
 
@@ -468,7 +474,9 @@ Chebyshev wall-normal clustering keeps the number of points per interface
 thickness in the drop region comparable to the design grid, but it is not
 the production configuration.
 \item \textbf{Convergence.} One grid, one $Cn$, one $dt$; the case proves
-correctness at this configuration, not $Cn$- or grid-independence.
+correctness at this configuration, not $Cn$- or grid-independence. A first
+such study, at three configurations and to $t = 80$, is documented in
+Appendix~\ref{app:campaign}.
 \item \textbf{Tolerances on the first-use instruments.} The
 $\mu$-flatness distribution and the shape-vs-member offset have baselines
 but no gates yet; bands will be set once their spread across machines and
@@ -590,6 +598,236 @@ contribution is not part of the plane operator, which matters only near
 the interface). Reported as mean and standard deviation in the three
 masks $c > 0.9$, $c < -0.9$, $|c| \le 0.9$, which partition the plane.
 \end{itemize}
+
+\section{The extended campaign: long-time and $Cn$/resolution behavior
+(not gated)}\label{app:campaign}
+
+\subsection{Status and purpose}
+
+Nothing in this appendix is part of the validation gates. It records
+observations from three extended runs of the case 2 setting, for a user
+who wants to push beyond the screening configuration: longer times,
+finer wall-normal resolution, and the design Cahn number. The rates and
+plateaus quoted here are single-run records pinned to the code versions
+listed below, not tolerances: none of them enters an oracle check, and a
+future code improvement that moves them is a success, not a failure. The
+case 2 gate on the mass ledger $M_{int,w}$ applies to the short screening
+run; this appendix records how the same observables behave at $t = 80$.
+
+\subsection{The runs}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llllll}
+\toprule
+Family & Grid $NY\times NX\times NZ$ & $Cn$ & wall-normal $dy$ &
+$t_{tot}$ & code \\
+\midrule
+long80 (screening) & $129\times78\times39$ & $0.05$ & reference & $80$ &
+\texttt{5ca176a} \\
+arm B ($dy/2$) & $257\times156\times78$ & $0.05$ & halved & $80$ &
+\texttt{886b057} \\
+arm A ($Cn/2$, $dy/2$) & $257\times156\times78$ & $0.025$ &
+halved & $80$ & \texttt{886b057} \\
+\bottomrule
+\end{tabular}
+\caption{The extended campaign. All three runs share the case 2 physics
+($Bo = 0.5021$, $Re = 10$, $\rho_r = 0.95$, $\mu_r = 1$,
+$\theta_s = 54^\circ$, domain $3\times5\times3$, $dt = 5\times10^{-4}$,
+five-point conservation-consistent wall rows) and the sha-pinned member
+initial condition at $0.999\,V^*$. Arm A halves $dy$ and $Cn$ together
+(the design rule $dy/Cn$ fixed); arm B halves $dy$ alone at fixed $Cn$,
+so the two arms separate resolution effects from $Cn$ effects.}
+\end{table}
+
+\subsection{Long-time behavior of the screening configuration (long80)}
+
+\begin{itemize}
+\item \textbf{The indicator drain persists and does not saturate.} The
+indicator volume falls at $-1.04\,\%/10t$ of $V(0)$ over the window
+$[40, 80]$ ($-16.4\,\%$ over the full run), with the centroid sinking by
+$0.10$ and the interface-integrity fraction $\mathrm{Ifrac}$ growing
+linearly at $+6.6\times10^{-2}/10t$.
+\item \textbf{The mass ledger stays flat.} $M_{int,w}$ changes by only
+$-0.27\,\%$ over the full $80$ time units: the indicator drain is
+bookkeeping of the diffuse interface, not a loss of mass
+\cite{yue2007}.
+\item \textbf{Landmarks creep.} From $t = 40$ to the end: apex height
+$-0.073$, contact radius $+0.029$, equator radius $-0.007$. The contact
+radius first dips to $0.411$ around $t \approx 13$ (member value
+$0.420$) and then spreads monotonically: the near-fold member never
+crosses the fold in any of the three runs.
+\item \textbf{The chemical-potential bias grows with time.} The bulk
+liquid mean rises from the short-run baseline $+2.1\times10^{-2}$ to
+$+5.8\times10^{-2}$ at $t = 80$, while the interface scatter is stable
+(std $5.6\times10^{-2}$). The bulk super-saturation plateau is
+$c_{max} \approx 1.058$ (measured from the plane fields; this run
+predates the saturation diagnostic columns).
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/long80_ycg_timeseries.png}
+\caption{long80. Indicator volume ratio and centroid height to
+$t = 80$: the drain is steady, with no saturation of the rate.}
+\label{fig:long80-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/long80_landmarks.png}
+\caption{long80. Landmark trajectories: creeping flattening-spreading
+signature, with the early contact-radius dip and monotone recovery.}
+\label{fig:long80-landmarks}
+\end{figure}
+
+\subsection{Resolution independence at fixed $Cn$ (arm B)}
+
+Halving the wall-normal spacing at unchanged $Cn$ leaves every drain
+observable unchanged to about one percent (table below): the rates are
+not wall-normal resolution artifacts, and no mass leak opens with
+resolution ($M_{int,w}$ changes by $-2\times10^{-4}$, absolute, over
+$[40,80]$). The trajectories are visually indistinguishable from the
+screening run (compare Figures~\ref{fig:long80-ycg}
+and~\ref{fig:armB-ycg}, and \ref{fig:long80-landmarks}
+and~\ref{fig:armB-landmarks}): doubling the grid at fixed $Cn$ changes
+the cost of the simulation, not its content.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armB_ycg_timeseries.png}
+\caption{Arm B ($Cn = 0.05$, doubled grid). Indicator volume ratio and
+centroid height to $t = 80$: within about one percent of the screening
+run throughout.}\label{fig:armB-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armB_landmarks.png}
+\caption{Arm B. Landmark trajectories at the doubled grid: the same
+creeping flattening-spreading signature at the same rates as the
+screening grid.}\label{fig:armB-landmarks}
+\end{figure}
+
+\subsection{$Cn$ scaling (arm A)}
+
+Halving $Cn$ with $dy/Cn$ fixed halves every drain rate: the indicator
+volume slope falls to $0.47\times$, the $\mathrm{Ifrac}$ slope to
+$0.48\times$, the shape-offset slope to $0.41\times$, and the landmark
+drifts to $0.40$--$0.48\times$ of the screening values. The bulk
+super-saturation plateau halves ($c_{max}$ from $1.058$ to $1.027$) and
+freezes early: the excess sum $S_{liq,ex}$ is constant from
+$t \approx 40$ onward. The early transient is milder than $Cn$-linear
+(indicator drift at $t = 0.75$: $-0.55\,\%$ versus $-0.82\,\%$ at
+$Cn = 0.05$), while the early velocity peak grows ($u_{max} =
+6.1\times10^{-2}$, about twice the screening value, decaying to
+$1.3\times10^{-3}$ by $[40,80]$): a sharper interface relaxes faster
+locally but drains more slowly overall. This is the quantitative basis
+for the production choice $Cn = 0.025$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_ycg_timeseries.png}
+\caption{Arm A ($Cn = 0.025$, doubled grid). The indicator drain rate is
+about half the screening value.}\label{fig:armA-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_landmarks.png}
+\caption{Arm A. Landmark creep at roughly half the screening rate; the
+member stays on the pinned side of the fold throughout.}
+\label{fig:armA-landmarks}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_diag_mass_csat.png}
+\caption{Arm A. Saturation diagnostics: the $c$ extrema settle onto flat
+plateaus ($c_{max} \approx 1.027$, $c_{min} \approx -1.000$) and the
+liquid excess sum $S_{liq,ex}$ freezes by $t \approx 40$; the gas excess
+vanishes. The early $c_{max}$ excursion ($1.04$ at $t = 0.05$) is the
+initial-condition transient, not the plateau.}\label{fig:armA-csat}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_case2_phasefield.png}
+\caption{Arm A. Final phase field in the axial plane with the analytic
+member overlaid: at $Cn = 0.025$ the relaxed interface remains a near
+uniform vertical offset from the member (mean $-6.3\times10^{-2}$,
+r.m.s.\ $7\times10^{-4}$ over the masked flank).}\label{fig:armA-phasefield}
+\end{figure}
+
+\subsection{The mass ledger at small $Cn$}
+
+The dy-weighted phase volume $M_{int,w}$ is the honest ledger of the
+screening configuration, but at small $Cn$ it develops a slow net drift
+of its own, and it should be monitored rather than trusted by
+construction. In arm A over $[40,80]$ the interior band
+($0.5 < y < LY - 0.5$) loses $4.3\times10^{-2}$ while the two
+near-wall bands gain $2.1\times10^{-2}$: about half of the interior
+change is redistribution of phase into the wall bands and half is a net
+loss, $-1.0\,\%$ of the ledger over the window. In arm B, at the same
+resolution but $Cn = 0.05$, the wall bands recapture essentially all of
+the interior change (net $-2\times10^{-4}$), so the net drift grows
+steeply as $Cn$ decreases (roughly $Cn^{3.5}$ over the measured pair; the
+scaling should be treated as an observation, not a law). Note also that
+the exactly conserved discrete quantity is the flat per-row sum, not the
+dy-weighted integral on the Chebyshev grid, so part of the ledger change
+under wall-band redistribution is weighting geometry. From code version
+\texttt{b169d3b} the diagnostic reports the ledger in three bands
+(\texttt{M\_int\_w\_bot}, \texttt{M\_int\_w\_int},
+\texttt{M\_int\_w\_top}); users running long simulations at small $Cn$
+should watch these columns, and should use the indicator volume with
+$Cn$-aware corrections for drop-volume observables.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Observable, window $[40, 80]$ & long80 & arm B ($dy/2$) &
+arm A ($Cn/2$, $dy/2$) \\
+\midrule
+$V$ slope, $\%/10t$ of $V(0)$ & $-1.04$ & $-1.03$ & $-0.49$ \\
+$\mathrm{Ifrac}$ slope, per $10t$ & $+6.6\times10^{-2}$ &
+$+6.6\times10^{-2}$ & $+3.1\times10^{-2}$ \\
+Shape-offset slope, per $10t$ & $-1.8\times10^{-2}$ &
+$-1.8\times10^{-2}$ & $-0.7\times10^{-2}$ \\
+$\Delta h$, $t = 40$ to end & $-0.073$ & $-0.070$ & $-0.029$ \\
+$c_{max}$ plateau ($t \ge 40$) & $1.058$ & $1.058$ & $1.027$ \\
+$M_{int,w}$ window drift (relative) & $-0.11\,\%$ & $-0.01\,\%$ &
+$-1.03\,\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Cross-family comparison over the late window. Arm B reproduces
+the screening rates to about one percent (resolution independence); arm
+A halves every rate ($Cn$ scaling).}
+\end{table}
+
+\subsection{Going deeper: a checklist}
+
+\begin{enumerate}
+\item Check the wall-fix time-step table for the intended
+$(NY, Cn, dt)$ before launching; the entries used here were verified by
+full runs, including $(257, 0.025, 5\times10^{-4})$ for $160$k steps
+with no stability warnings.
+\item To halve $Cn$, halve $dy$ with it (keep $dy/Cn$ fixed) on the
+doubled grid; expect about eight times the cells.
+\item Expect a larger early velocity transient ($u_{max}$ about twice
+the screening value at $Cn/2$); it decays and is not an instability.
+\item Monitor $c_{max}$, $c_{min}$ and the excess sums
+$S_{liq,ex}$, $S_{gas,ex}$: the saturation plateau should freeze early
+and its height halves with $Cn$.
+\item On long runs at small $Cn$, monitor the band-resolved ledger
+columns rather than $M_{int,w}$ alone.
+\item Reproduce these observations with the committed analysis scripts
+in \texttt{validation/analysis/}; the plane convention, diagnostic
+columns and output rates are documented in each run's
+\texttt{run\_info.txt}. The figures above are committed copies; the
+original outputs (plane files, text diagnostics, \texttt{metrics.json}
+and the full figure set) live in the campaign run directories.
+\end{enumerate}
 
 \begin{thebibliography}{1}
 

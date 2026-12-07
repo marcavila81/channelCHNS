@@ -13,6 +13,9 @@ Shared harness at the root, one directory per validation case:
                                      restart files ch_s.bin/ux_s.bin/uy_s.bin/uz_s.bin in the
                                      code's packed spectral layout + member profile
     validation.tex / validation.pdf  physics documentation of all cases (one document)
+    campaign/                        committed figures of the extended-campaign
+                                     appendix (validation.tex; long80, arm B, arm A;
+                                     observations, not gates)
     case1_static_cap/                case 1: static sessile drop at Bo = 0
         case1_static_cap_th50_Bo0.json   full validation case (oracle + reference metrics)
         sanity_th50_Bo0_coarse.json      fast smoke test (coarse grid, larger Cn, short run)
