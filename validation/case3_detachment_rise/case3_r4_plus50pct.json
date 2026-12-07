@@ -44,9 +44,7 @@
     "uz_s.bin": "ic_r4/uz_s.bin",
     "case2_yl_profile.txt": "ic_r4/case2_yl_profile.txt",
     "case2_ygrid.txt": "ic_r4/case2_ygrid.txt",
-    "ch_s_sha256": "2ad58fe0e60add5f095775cf32927cc9d79a78041b880f9b0c3aba3c01c3037b",
-    "V_code_target": 3.173,
-    "R_eq": 0.9116
+    "ch_s_sha256": "2ad58fe0e60add5f095775cf32927cc9d79a78041b880f9b0c3aba3c01c3037b"
   },
   "oracle": {},
   "hard_checks": {
@@ -84,5 +82,10 @@
     "Ifrac_settled_slope_per10t": {
       "max": 0.01
     }
+  },
+  "design": {
+    "V_code_target": 3.173,
+    "R_eq": 0.9116,
+    "ycg_stop": 3.7884
   }
 }
