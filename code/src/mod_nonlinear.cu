@@ -427,6 +427,8 @@ static float *wband;  // same, dy-weighted, interior band 0.5<y<LY-0.5 only (M_i
 static float *wones;  // ones vector for signed cublasSdot reductions
 static float *wexL;   // scratch: max(c-1,0) per physical cell (liquid excess sum S_liq_ex)
 static float *wexG;   // scratch: max(-1-c,0) per physical cell (gas excess sum S_gas_ex)
+static float *wbandB; // scratch: (c+1)*dy in the bottom wall band y<=0.5 (M_int_w_bot)
+static float *wbandT; // scratch: (c+1)*dy in the top wall band y>=LY-0.5 (M_int_w_top)
 static float *cmaxd;  // device scalar: global max c over physical cells
 static float *cmind;  // device scalar: global min c over physical cells
 static float *c_pln;
@@ -604,13 +606,13 @@ __device__ inline void atomicMinF(float* addr,float v){
   do{ assumed=old; old=atomicCAS(a,assumed,__float_as_int(fminf(v,__int_as_float(assumed)))); }while(assumed!=old);
 }
 static __global__ void wdiag_k(float* A,float* B,float* C,float* D,float* E,float* F,
-		float* G,float* H,
+		float* G,float* H,float* I,float* J,
 		float* uxK,float* uyK,float* uzK,float* cK,double* yK,float* cmaxp,float* cminp){
   int k=blockIdx.x*blockDim.x+threadIdx.x;
   int i=blockIdx.y*blockDim.y+threadIdx.y;
   int ix=k/(2*NZP), l=k%(2*NZP), h=i*(2*NXP*NZP)+k;
   if(l>=2*NZP || ix>=NXP || i>=NY){return;}
-  if(l>=2*NZP-2){A[h]=0.0f; B[h]=0.0f; C[h]=0.0f; D[h]=0.0f; E[h]=0.0f; F[h]=0.0f; G[h]=0.0f; H[h]=0.0f; return;}
+  if(l>=2*NZP-2){A[h]=0.0f; B[h]=0.0f; C[h]=0.0f; D[h]=0.0f; E[h]=0.0f; F[h]=0.0f; G[h]=0.0f; H[h]=0.0f; I[h]=0.0f; J[h]=0.0f; return;}
   float ux=uxK[h], uy=uyK[h], uz=uzK[h], c=cK[h];
   float u2=ux*ux+uy*uy+uz*uz;
   float w=1.0f-c*c;
@@ -622,6 +624,8 @@ static __global__ void wdiag_k(float* A,float* B,float* C,float* D,float* E,floa
   bool inband = (yphys > 0.5f) && (yphys < (float)LY - 0.5f);
   A[h]=u2; B[h]=w*u2; C[h]=w; D[h]=c+1.0f; E[h]=(c+1.0f)*dy;
   F[h]= inband ? (c+1.0f)*dy : 0.0f;
+  I[h]= (yphys <= 0.5f) ? (c+1.0f)*dy : 0.0f;
+  J[h]= (yphys >= (float)LY - 0.5f) ? (c+1.0f)*dy : 0.0f;
   G[h]=fmaxf(c-1.0f,0.0f); H[h]=fmaxf(-1.0f-c,0.0f);
   atomicMaxF(cmaxp,c); atomicMinF(cminp,c); return;
 }
@@ -633,7 +637,7 @@ static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfiel
   float cmax_init=-3.402823466e38f, cmin_init=3.402823466e38f;
   CHECK_CUDART(cudaMemcpy(cmaxd,&cmax_init,sizeof(float),cudaMemcpyHostToDevice));
   CHECK_CUDART(cudaMemcpy(cmind,&cmin_init,sizeof(float),cudaMemcpyHostToDevice));
-  wdiag_k<<<grid,block>>>(A,B,C,D,E,F,wexL,wexG,(float*)u_p.x,(float*)u_p.y,(float*)u_p.z,(float*)c_p,y,cmaxd,cmind);
+  wdiag_k<<<grid,block>>>(A,B,C,D,E,F,wexL,wexG,wbandB,wbandT,(float*)u_p.x,(float*)u_p.y,(float*)u_p.z,(float*)c_p,y,cmaxd,cmind);
   cublasHandle_t h=getCublasHandle();
   int N=NY*NXP*2*NZP, imax=0; float amax=0.0f, I1=0.0f, I0=0.0f, Mplus=0.0f, Mplus_w=0.0f, Mplus_wi=0.0f;
   cublasCheck(cublasIsamax(h,N,A,1,&imax),"Isamax");
@@ -660,12 +664,15 @@ static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfiel
   CHECK_CUDART(cudaMemcpy(&cmin,cmind,sizeof(float),cudaMemcpyDeviceToHost));
   cublasCheck(cublasSasum(h,N,wexL,1,&S_liq_ex),"SasumG");
   cublasCheck(cublasSasum(h,N,wexG,1,&S_gas_ex),"SasumH");
+  float Mplus_wb=0.0f, Mplus_wt=0.0f;
+  cublasCheck(cublasSasum(h,N,wbandB,1,&Mplus_wb),"SasumI");
+  cublasCheck(cublasSasum(h,N,wbandT,1,&Mplus_wt),"SasumJ");
   if(!(I0>0.0f) || isnan(I0)){
     fprintf(stderr,"\n ERROR: diag I0 invalid (%g) -- aborting\n",(double)I0);
     exit(1);
   }
   setDiagVals(umax,sqrtf(I1/I0),I0,Mplus,Mplus_w,Mplus_wi,I1s,I0s,Mplus_ws,
-              cmax,cmin,S_liq_ex,S_gas_ex);
+              cmax,cmin,S_liq_ex,S_gas_ex,Mplus_wb,Mplus_wt);
   return;
 }
 
@@ -900,6 +907,8 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&wones,size_pad));
   CHECK_CUDART(cudaMalloc(&wexL,size_pad));
   CHECK_CUDART(cudaMalloc(&wexG,size_pad));
+  CHECK_CUDART(cudaMalloc(&wbandB,size_pad));
+  CHECK_CUDART(cudaMalloc(&wbandT,size_pad));
   CHECK_CUDART(cudaMalloc(&cmaxd,sizeof(float)));
   CHECK_CUDART(cudaMalloc(&cmind,sizeof(float)));
   {int N=NY*NXP*2*NZP; dim3 b; b.x=block_size; dim3 g; g.x=(N+b.x-1)/b.x; g.y=1; g.z=1;
@@ -926,6 +935,7 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(BC_p);      cudaFree(auxBC);     cudaFree(c_pln);
     cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);    cudaFree(wones);
     cudaFree(wexL);      cudaFree(wexG);     cudaFree(cmaxd);    cudaFree(cmind);
+    cudaFree(wbandB);    cudaFree(wbandT);
     cudaFree(k0rc); return;
 }// END NONLINEAR DESTROYER............................................../
 

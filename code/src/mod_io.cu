@@ -241,14 +241,19 @@ static char   diag_dir[300]={"\0"};
 static float  diag_umax=0.0f, diag_urms=0.0f, diag_I0=0.0f, diag_I0_ref=0.0f, diag_Mplus=0.0f, diag_Mplus_w=0.0f, diag_Mplus_wi=0.0f;
 static float diag_I1s=0.0f, diag_I0s=0.0f, diag_Mplus_ws=0.0f, diag_I0s_ref=0.0f;
 static float diag_cmax=0.0f, diag_cmin=0.0f, diag_S_liq_ex=0.0f, diag_S_gas_ex=0.0f;
+static float diag_Mplus_wb=0.0f, diag_Mplus_wt=0.0f;
 void setDiagDir(const char* nme){ snprintf(diag_dir,sizeof(diag_dir),"%s",nme); }
 void setDiagVals(float umax,float urms,float I0,float Mplus,float Mplus_w,
                  float Mplus_wi,float I1s,float I0s,float Mplus_ws,
-                 float cmax,float cmin,float S_liq_ex,float S_gas_ex){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; diag_I1s=I1s; diag_I0s=I0s; diag_Mplus_ws=Mplus_ws; diag_cmax=cmax; diag_cmin=cmin; diag_S_liq_ex=S_liq_ex; diag_S_gas_ex=S_gas_ex; }
+                 float cmax,float cmin,float S_liq_ex,float S_gas_ex,
+                 float Mplus_wb,float Mplus_wt){ diag_umax=umax; diag_urms=urms; diag_I0=I0; diag_Mplus=Mplus; diag_Mplus_w=Mplus_w; diag_Mplus_wi=Mplus_wi; diag_I1s=I1s; diag_I0s=I0s; diag_Mplus_ws=Mplus_ws; diag_cmax=cmax; diag_cmin=cmin; diag_S_liq_ex=S_liq_ex; diag_S_gas_ex=S_gas_ex; diag_Mplus_wb=Mplus_wb; diag_Mplus_wt=Mplus_wt; }
 // wrt_diag owns ONLY the file write of diag_v_int.txt (append mode, like wrt_ycg).
 // Columns (code units): t  umax  u_int_rms  Ifrac  M_int  M_c  M_int_w  M_int_w_int
 //                       M_int_w_s  Ifrac_s  I0_s  I1_s  cmax  cmin  S_liq_ex  S_gas_ex
-//                       (signed _s columns appended; c-saturation columns appended last)
+//                       M_int_w_bot  M_int_w_top
+//                       (signed _s columns appended; c-saturation columns next;
+//                       band-resolved phase volumes last: bottom y<=0.5, interior
+//                       0.5<y<LY-0.5 (M_int_w_int above), top y>=LY-0.5)
 // Raw code-unit velocities, no rescaling. We = rho_ref U^2 R/sigma with
 // rho_ref = liquid = 1 (carrier-reference convention).
 // M_int = 0.5*sum(c+1), M_c = sum(c) over the Nphys = NY*NXP*(2*NZP-2)
@@ -280,12 +285,15 @@ void wrt_diag(float *flag,float We){
  double M_int_w=0.5*(double)diag_Mplus_w*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
  double M_int_w_int=0.5*(double)diag_Mplus_wi*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
  double M_int_w_s=0.5*(double)diag_Mplus_ws*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
+ double M_int_w_bot=0.5*(double)diag_Mplus_wb*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
+ double M_int_w_top=0.5*(double)diag_Mplus_wt*(double)LX/(double)NXP*(double)LZ/(double)(2*NZP-2);
  double I0_s=(double)diag_I0s;   // raw code units, same convention as internal I0
  double I1_s=(double)diag_I1s;   // raw code units, same convention as internal I1
  FILE *ptr=fopen(file,"a");
- fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
+ fprintf(ptr,"%.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e  %.8e\n",
          t,diag_umax,diag_urms,Ifrac,M_int,M_c,M_int_w,M_int_w_int,
          M_int_w_s,Ifrac_s,I0_s,I1_s,
-         diag_cmax,diag_cmin,(double)diag_S_liq_ex,(double)diag_S_gas_ex);
+         diag_cmax,diag_cmin,(double)diag_S_liq_ex,(double)diag_S_gas_ex,
+         M_int_w_bot,M_int_w_top);
  fclose(ptr); return;
 }// END WRITE DIAG......................................................../
