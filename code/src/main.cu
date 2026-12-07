@@ -29,6 +29,7 @@ static void write_run_header(FILE *f,float th_s,float Bo,float We){
           (double)th_s,(double)Bo,(double)We);
   fprintf(f,"# output rates : dt_mp=%g dt_rms=%g dt_pln=%g dt_bin=%g\n",
           (double)dt_mp,(double)dt_rms,(double)dt_pln,(double)dt_bin);
+  fprintf(f,"# ycg_stop     : %g (0 = disabled; stop when drop centroid reaches this)\n",(double)ycg_stop);
   fprintf(f,"# columns of the ycg file:\n");
   fprintf(f,"#   t      : time\n");
   fprintf(f,"#   <y>_cg : center-of-gravity height of the drop (c>=0 region)\n");
@@ -76,6 +77,7 @@ int main(int argc, const char* argv[]){
    else if(!strcmp(key,"dt_rms")){v_rms=val; seen[4]=1;}
    else if(!strcmp(key,"dt_pln")){v_pln=val; seen[5]=1;}
    else if(!strcmp(key,"dt_bin")){v_bin=val; seen[6]=1;}
+   else if(!strcmp(key,"ycg_stop")){ycg_stop=(float)val;}   // optional, default 0 (off)
    else fprintf(stderr,"\n WARNING: unknown key '%s' in '%s' ignored\n",key,fname);
  }
  fclose(fp);

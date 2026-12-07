@@ -108,6 +108,7 @@ void wrt_ycg(float2 *ycg,float2 *bbl,float *flag,float th_s,float Bo){
    // S_ycg = sum(y*bbl*dy_i). Volume = S_Vl * dx*dz with dx=LX/NXP,
    // dz=LZ/(2*NZP-2) (uniform Fourier directions); centroid = S_ycg/S_Vl.
    S_ycg=S_ycg/S_Vl;   S_Vl=float(LX)*float(LZ)*S_Vl/float(NXP*(2*NZP-2));
+   ycg_last=S_ycg;   // host copy of the centroid for the optional ycg stop
    // Initialize
    FILE *ptrf;  char Nme[512]={0};
    // Write

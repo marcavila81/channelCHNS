@@ -89,6 +89,7 @@
    is kept for reference only: it must NOT be computed anywhere in the code
    (it is singular for rho_r = 1). */
 extern float t_tot, dt_mp, dt_rms, dt_pln, dt_bin;  // set from input file in main
+extern float ycg_stop, ycg_last;  // optional ycg stop (case.in key ycg_stop; 0=off); last centroid
 extern char OUT[300];   // output directory (trailing slash), default "output/"
 // Ratios
 #ifndef rho_r

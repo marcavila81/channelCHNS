@@ -6,6 +6,7 @@
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 /* Runtime run/output parameters, set from the input file in main.cu -------*/
 float t_tot, dt_mp, dt_rms, dt_pln, dt_bin;
+float ycg_stop=0.0f, ycg_last=0.0f;   // optional ycg stop (0 = disabled)
 /*++++++++++++++++++++++++++++++ KERNELS +++++++++++++++++++++++++++++++++*/
 
 
@@ -73,6 +74,13 @@ void integrate(vfield u,float2 *ch,float Bo,float We,float th_s){
     // STEP 1.3: new time step
     t+=dt; t_mp+=dt; t_rms+=dt; t_bin+=dt; t_pln+=dt;
     flag[0]=0.0; flag[1]=0.0;  flag[2]=0.0;
+    // STEP 1.3b: optional ycg stop (non-solver loop control, case3 detachment):
+    // stop once the drop centroid reaches ycg_stop; the outro below flushes outputs
+    if(ycg_stop>0.0f && ycg_last>=ycg_stop){
+      printf("\n YCG STOP: ycg=%.6f >= ycg_stop=%.6f at t=%.6f -- stopping run\n",
+             (double)ycg_last,(double)ycg_stop,(double)t);
+      break;
+    }
     // Write to binary files
     if(t_bin/dt_bin>=1){t_bin=0.0;
       sprintf(file,"%sch_%02.2f.bin",OUT,t);
