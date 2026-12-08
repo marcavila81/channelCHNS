@@ -1,0 +1,11 @@
+# case-4 synthetic estimator floors (gen_synthetic_case4.py)
+n_planes_window 778
+a_proj_vol_rms_signed_over_a0 6.838706e-05
+a_proj_vol_max_signed_over_a0 1.100525e-04
+a_proj_vol_rms_vs_ref_over_a0 6.957967e-05
+a_proj_vol_rmsRel_vs_ref 2.153171e-04
+a_proj_vol_max_vs_ref_over_a0 1.146509e-04
+a_proj_cont_rms_signed_over_a0 2.213718e-02
+a_proj_cont_max_signed_over_a0 3.277010e-02
+a_proj_vol_at_tau0_err -2.356205e-06
+a_proj_cont_at_tau0_err -4.601751e-04

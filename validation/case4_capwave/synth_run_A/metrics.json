@@ -1,0 +1,20 @@
+{
+  "case": "case4_capwave_armA_synth",
+  "t_end": 11.7,
+  "metrics": {
+    "a_vol_rms_abs_over_a0": 6.957967077599584e-05,
+    "a_vol_rms_rel": 0.0002153171177322907,
+    "a_vol_max_abs_over_a0": 0.00011465085087453142,
+    "a_vol_ic_abs_err_over_a0": 9.424820429607128e-05,
+    "a_cont_rms_abs_over_a0": 0.022138459042999065,
+    "a_cont_max_abs_over_a0": 0.03277291861957937,
+    "crest_rms_abs_over_a0": 0.01927274350106958,
+    "crest_max_abs_over_a0": 0.02756815081568942,
+    "M_int_w_rel_drift_pct_per_10t": 5.4027810196586183e-14,
+    "Ifrac_abs_max": 0.0,
+    "umax_max": 0.05358126,
+    "volume_rel_drift_abs": 0.0,
+    "cg_abs_drift": 0.0
+  },
+  "oracle_pass": true
+}
