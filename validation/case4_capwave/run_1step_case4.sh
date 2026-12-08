@@ -25,9 +25,10 @@ set -e
 
 BIN=$1; IC=$2; WD=$3; CHK=${4:-"$(dirname "$0")/check_ch0_case4.py"}
 WANT_SHA=${5:-"d05d579ca240b9e4af0ff7cb9f20ac6b82ed998b7e584b21453a13f37bb5dcfc"}
+BO=${6:-0.0}
 
 if [ -z "$BIN" ] || [ -z "$IC" ] || [ -z "$WD" ]; then
-    echo "usage: $0 <binary> <ic_dir> <workdir> [checker] [expected ch_s sha256]" >&2
+    echo "usage: $0 <binary> <ic_dir> <workdir> [checker] [expected ch_s sha256] [Bo]" >&2
     exit 2
 fi
 for f in "$BIN" "$CHK"; do
@@ -59,10 +60,12 @@ fi
 echo "IC checksum OK: ch_s.bin sha256 $GOT_SHA"
 
 # one CN step (case-2 case.in convention, outdir ./)
-cat > "$WD/case.in" <<'EOF'
-# case4_capwave_armA_1step (IC round-trip rung)
+# Bo is an optional 6th arg (default 0.0); arms with rho_r<1 need Bo>0
+# because the Weber slot We = Bo/(1-rho_r) is singular at Bo=0.
+cat > "$WD/case.in" <<EOF
+# case4_capwave 1step (IC round-trip rung)
 th_s 90.0
-Bo 0.0
+Bo $BO
 t_tot 0.0005
 dt_mp 1.0
 dt_rms 1.0
