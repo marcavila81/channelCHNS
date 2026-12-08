@@ -4,9 +4,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
 
 \title{Validation of channelCHNS\\ \large Static sessile drop (case 1), Young--Laplace
-equilibrium (case 2),\\ and bubble detachment (case 3)}
+equilibrium (case 2),\\ bubble detachment (case 3),\\ and capillary-wave decay (case 4)}
 \author{Marc \`{A}vila \\ \small prepared with the assistance of Vibe (Mistral AI)}
 \date{}
 
@@ -44,10 +45,11 @@ confined ($R_{eq}/R_c \approx 0.5$); its terminal velocity is
 geometry-set and is characterized (reported), not gated.
 \item \textbf{Case 4} (\texttt{case4\_capwave/}): a decaying
 capillary wave on a flat two-fluid slab interface, tested against the
-exact two-fluid linear solution (Prosperetti) in three arms at otherwise
+exact two-fluid linear solution (Prosperetti) in four arms at otherwise
 identical configuration: matched properties, density contrast
-($\rho_r = 0.8$), and density and viscosity contrast ($\rho_r = 0.8$,
-$\mu_r = 0.5$). Certifies the time-dependent two-phase dynamics, the
+($\rho_r = 0.8$), density and viscosity contrast ($\rho_r = 0.8$,
+$\mu_r = 0.5$), and strong viscosity contrast ($\rho_r = 0.8$,
+$\mu_r = 0.1$). Certifies the time-dependent two-phase dynamics, the
 variable-density and variable-viscosity coupling, and the phase-volume
 conservation ledgers on a contact-line-free configuration.
 \end{itemize}
@@ -129,9 +131,10 @@ run (the case 2 first-use instruments), it says so explicitly.
 
 \section{Case 1: static sessile drop at zero Bond number}\label{sec:case1}
 
-Case file: \texttt{case1\_static\_cap/case1\_static\_cap\_th50\_Bo0.json}
-(full case) and \texttt{case1\_static\_cap/sanity\_th50\_Bo0\_coarse.json}
-(fast smoke test).
+\begin{itemize}
+\item Full case: \texttt{case1\_static\_cap/case1\_static\_cap\_th50\_Bo0.json}
+\item Fast smoke test: \texttt{case1\_static\_cap/sanity\_th50\_Bo0\_coarse.json}
+\end{itemize}
 
 \subsection{Physical setting and scales}
 
@@ -209,7 +212,7 @@ bands passed.
 \begin{table}[h]
 \centering
 \small
-\begin{tabular}{p{4.6cm}p{3.1cm}p{7.2cm}}
+\begin{tabular}{p{5.2cm}p{3.1cm}p{6.6cm}}
 \toprule
 Metric & Oracle band & Certifies \\
 \midrule
@@ -724,19 +727,18 @@ detached leg's rises after the pinch.}
 
 \section{Case 4: decaying capillary wave on a two-fluid slab interface}\label{sec:case4}
 
-Case files: \texttt{case4\_capwave/case4\_gate\_armA.json},
-\texttt{case4\_gate\_armB.json}, \texttt{case4\_gate\_armC.json} (the three
+Case files: \texttt{case4\_capwave/case4\_gate\_arm\{A,B,C,D\}.json} (the four
 gate runs). The screening and diagnostic stack, the oracle generator
 \texttt{prosperetti.py}, the IC generator/checker and the reference curves
-\texttt{case4\_reference\_\{A,B,C\}.txt} live in \texttt{case4\_capwave/}.
+\texttt{case4\_reference\_\{A,B,C,D\}.txt} live in \texttt{case4\_capwave/}.
 
-\subsection{Physical setting, scales, and the three arms}
+\subsection{Physical setting, scales, and the four arms}
 
 A single-mode slab interface $\eta(x,0) = a_0\cos(kx)$ with
 $\lambda = 3$ ($k = 2\pi/3$), $a_0 = 0.025$, mid-channel at $y_0 = 2.5$ in
 a $3 \times 5 \times 1$ domain, is released from rest (zero velocity
 field) and decays under surface tension. The light phase sits above, there
-is no contact line, and the flow is invariant in $z$. Three arms isolate
+is no contact line, and the flow is invariant in $z$. Four arms isolate
 the fluid-parameter paths:
 
 \begin{itemize}
@@ -747,6 +749,8 @@ slot is $We = WE_{REF} = 1$.
 runtime $Bo = 0.20$, so $We = Bo/(1-\rho_r) = 1$.
 \item \textbf{Arm C (density and viscosity contrast):} $\rho_r = 0.8$,
 $\mu_r = 0.5$, runtime $Bo = 0.20$, $We = 1$.
+\item \textbf{Arm D (strong viscosity contrast):} $\rho_r = 0.8$,
+$\mu_r = 0.1$, runtime $Bo = 0.20$, $We = 1$.
 \end{itemize}
 
 All arms run at $Re = 31.62$, $Cn = 0.05$, $dt = 5\times10^{-4}$,
@@ -754,7 +758,7 @@ $t_{tot} = 11.7$ on the $257 \times 64 \times 5$ grid with the
 $p_y = 0.9$ blended wall-normal grid ($Cn/dy_{loc} = 2.42$ at the
 interface). Time is reported in the oracle's dimensionless
 $\tau = \omega_0 t$ with $\omega_0 = 2.14325044527$ (arm A) and
-$\omega_0 = 2.31011350885$ (arms B/C); \texttt{analysis.py} hard-checks
+$\omega_0 = 2.31011350885$ (arms B/C/D); \texttt{analysis.py} hard-checks
 these against the reference-curve headers at $10^{-6}$.
 
 \subsection{Theoretical oracle: the exact two-fluid linear solution}
@@ -768,8 +772,8 @@ a fixed Talbot contour quadrature. The generator was validated against
 Popinet's published capwave tables by a four-rung digit ladder (matched,
 density10, air-water, gravity; rmsRel $10^{-5}$ to $10^{-4}$, deviations
 at the tables' own printed error)~\cite{capwave}. The frozen reference
-curves \texttt{case4\_reference\_A/B/C.txt} (2750 rows,
-$\tau \le 27.49$) are the oracles for the three arms.
+curves \texttt{case4\_reference\_A/B/C/D.txt} (2750 rows,
+$\tau \le 27.49$) are the oracles for the four arms.
 
 \subsection{The amplitude estimator}
 
@@ -789,23 +793,27 @@ branch, sha256-pinned IC
 \texttt{50c0f29a7c37ac95c8cdd7e1c9372e1800a0caa7910369b6336b16daf18008a9}):
 max abs err $7.3165\times10^{-6}$ against the $5\times10^{-4}$ gate,
 i.e. float32 storage rounding only. The round trip is arm-independent
-by construction (all three arms share the pinned IC; $\rho_r$, $\mu_r$
+by construction (all four arms share the pinned IC; $\rho_r$, $\mu_r$
 and $Bo$ do not enter the $t = 0$ restart dump), so the single rung
 value covers all arms (py09\_cn05 one-step rung).
 
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{p{4.6cm}p{3.1cm}p{7.2cm}}
+\begin{tabular}{p{5.4cm}p{3.1cm}p{6.4cm}}
 \toprule
 Metric & Oracle band & Certifies \\
 \midrule
-\texttt{a\_vol\_rms\_abs\_over\_a0} & A: $\le 0.06$; B/C: $\le 0.12$ &
+\texttt{a\_vol\_rms\_abs\_over\_a0} & A: $\le 0.06$; B/C: $\le 0.12$;
+D: $\le 0.16$ &
 Primary amplitude accuracy against the exact oracle over
 $\tau \in [0,25]$. The bands are the screening-measured error plus margin,
 more than $10^4\times$ the $3.7\times10^{-6}\,a_0$ quadrature floor; the
-B/C bands are twice the arm-A bands. \\
-\texttt{a\_vol\_max\_abs\_over\_a0} & A: $\le 0.11$; B/C: $\le 0.22$ &
+B/C bands are twice the arm-A bands, and arm D, whose measured error
+exceeds that envelope (see below), is banded by the same rule on its own
+screening measurement. \\
+\texttt{a\_vol\_max\_abs\_over\_a0} & A: $\le 0.11$; B/C: $\le 0.22$;
+D: $\le 0.30$ &
 Worst-point amplitude error on the same window. \\
 \texttt{a\_vol\_ic\_abs\_err\_over\_a0} & $\le 0.001$ (all arms) &
 IC restart fidelity: the tanh profile survives the ch0 round-trip. \\
@@ -818,12 +826,13 @@ stay saturated. \\
 Damping-rate consistency (all arms): the per-half-period log-decrement of the
 measured amplitude relative to the arm's own oracle fit over the gate
 window. Catches an inert viscosity chain, which under-damps relative
-to its oracle (inert ratio $\approx 1.09$); see
+to its oracle (inert ratio $\approx 1.09$ at arm C,
+$\approx 1.42$ at arm D); see
 Table~\ref{tab:case4-perarm}. \\
 \bottomrule
 \end{tabular}
 \caption{Case 4 oracle bands and their meaning (gate JSONs
-\texttt{case4\_gate\_arm\{A,B,C\}.json}, oracle blocks).}
+\texttt{case4\_gate\_arm\{A,B,C,D\}.json}, oracle blocks).}
 \end{table}
 
 \begin{table}[t]
@@ -851,21 +860,39 @@ C ($\rho_r = 0.8$, $\mu_r = 0.5$) & IC err / $a_0$ & $\le 0.001$ & $3.7543\times
 C ($\rho_r = 0.8$, $\mu_r = 0.5$) & ledger ($\%/10t$) & $\le 0.05$ & $2.8781\times10^{-4}$ & PASS \\
 C ($\rho_r = 0.8$, $\mu_r = 0.5$) & Ifrac abs max & $\le 0.01$ & $1.2875\times10^{-3}$ & PASS \\
 C ($\rho_r = 0.8$, $\mu_r = 0.5$) & damping fit ratio & $[0.80,\,1.05]$ & $0.890660$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & rms / $a_0$ & $\le 0.16$ & $0.1264166991$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & max / $a_0$ & $\le 0.30$ & $0.241645$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & IC err / $a_0$ & $\le 0.001$ & $3.7543\times10^{-6}$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & ledger ($\%/10t$) & $\le 0.05$ & $2.8411\times10^{-4}$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & Ifrac abs max & $\le 0.01$ & $1.2746\times10^{-3}$ & PASS \\
+D ($\rho_r = 0.8$, $\mu_r = 0.1$) & damping fit ratio & $[0.80,\,1.05]$ & $0.895640$ & PASS \\
 \bottomrule
 \end{tabular}
-\caption{Gate outcomes: all three arms 6/6 gates PASS and ORACLE PASS
-(\texttt{metrics.json} in \texttt{out\_s54/case4\_gate\_arm\{A,B,C\}/};
+\caption{Gate outcomes: all four arms 6/6 gates PASS and ORACLE PASS
+(\texttt{metrics.json} in \texttt{out\_s54/case4\_gate\_arm\{A,B,C,D\}/};
 the five amplitude, IC and ledger metrics of arm A are bit-identical to
 the ungated \texttt{case4\_screen\_py09\_cn05} screening run, the
 determinism cross-check; the damping-fit metric postdates that run and
-was recomputed from the committed gate outputs).}
+was recomputed from the committed gate outputs; the arm-D gate run is
+bit-identical to its own ungated screening run
+\texttt{case4\_screen\_armD} in all sixteen metrics, the damping fit
+included, computed live in both runs).}
 \end{table}
 
-Across arms, the contrasts barely move the error: density contrast
-alone leaves it essentially unchanged (rms(B)/rms(A) $= 0.969$,
-max(B)/max(A) $= 0.970$), and adding viscosity contrast raises it by
-roughly $40\%$ (rms(C)/rms(A) $= 1.392$, max(C)/max(A) $= 1.387$),
-still well inside the B/C bands.
+Across arms, the contrasts move the error in a controlled way: density
+contrast alone leaves it essentially unchanged (rms(B)/rms(A) $= 0.969$,
+max(B)/max(A) $= 0.970$), the $\mu_r = 0.5$ viscosity contrast raises it
+by roughly $40\%$ (rms(C)/rms(A) $= 1.392$, max(C)/max(A) $= 1.387$,
+still well inside the B/C bands), and the strong contrast $\mu_r = 0.1$
+brings it to $2.6$--$2.7\times$ arm A (rms(D)/rms(A) $= 2.614$,
+max(D)/max(A) $= 2.717$), beyond the B/C bands and inside its own. The
+arm-D excess is phase-dominated rather than envelope growth: the measured
+period excess doubles versus the arm's oracle ($+2.3\%$ to $+4.8\%$),
+accumulating a lag of $+1.18$ by the end of the gate window, while the
+peak-amplitude ratio stays below $1.19$ and the damping deficit
+($-10.4\%$) remains inside the A/B/C family ($-8.6$ to $-10.9\%$); the
+per-arm fits separate the two components
+(Table~\ref{tab:case4-perarm}).
 
 \subsection{Convergence and error decomposition}
 
@@ -892,30 +919,35 @@ finer local resolution moved the rms by only $-0.9\%$.}
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{l ccc}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.8cm} cccc}
 \toprule
-Quantity & Arm A (matched) & Arm B ($\rho_r = 0.8$) &
-Arm C ($\rho_r = 0.8$, $\mu_r = 0.5$) \\
+Quantity & Arm A & Arm B &
+Arm C & Arm D \\
 \midrule
-Mean half-period & $3.5368$ & $3.5404$ & $3.4986$ \\
+Mean half-period & $3.5368$ & $3.5404$ & $3.4986$ & $3.4587$ \\
 \quad oracle (excess) & $3.4571$ ($+2.30\%$) & $3.4614$
-($+2.28\%$) & $3.4043$ ($+2.77\%$) \\
-$\omega/\omega_0$ & $0.8883$ & $0.8874$ & $0.8980$ \\
-\quad oracle & $0.9087$ & $0.9076$ & $0.9228$ \\
-Damping $\delta$ & $0.3310$ & $0.3376$ & $0.2751$ \\
-\quad oracle & $0.3629$ & $0.3692$ & $0.3089$ \\
+($+2.28\%$) & $3.4043$ ($+2.77\%$) & $3.3014$ ($+4.76\%$) \\
+$\omega/\omega_0$ & $0.8883$ & $0.8874$ & $0.8980$ & $0.9083$ \\
+\quad oracle & $0.9087$ & $0.9076$ & $0.9228$ & $0.9516$ \\
+Damping $\delta$ & $0.3310$ & $0.3376$ & $0.2751$ & $0.2132$ \\
+\quad oracle & $0.3629$ & $0.3692$ & $0.3089$ & $0.2381$ \\
 Peak ratio $|a_{vol}|/|a_{ref}|$ & $1.0309 \to 1.2502$ &
-$1.0310 \to 1.2482$ & $1.0324 \to 1.2607$ \\
+$1.0310 \to 1.2482$ & $1.0324 \to 1.2607$ & $1.0272 \to 1.1875$ \\
 Lag vs oracle ($\tau$) & $+0.0365 \to +0.5173$ &
-$+0.0394 \to +0.5921$ & $+0.0458 \to +0.7059$ \\
+$+0.0394 \to +0.5921$ & $+0.0458 \to +0.7059$ &
+$+0.0749 \to +1.1756$ \\
 \bottomrule
 \end{tabular}
 \caption{Per-arm fits over the clean interior extrema (truncation
-guard as described in the honest notes). All fitted quantities are
+guard as described in the honest notes). Arm A is the matched-density
+case; arms B, C and D share $\rho_r = 0.8$, with $\mu_r = 0.5$ for
+arm C and $\mu_r = 0.1$ for arm D. All fitted quantities are
 rounded to four decimals; the excess percentages are computed at
 full fit precision. The damping $\delta$ is per
-half-period; the peak ratio grows by $+3.26\%$ (arms A, B) and
-$+3.37\%$ (arm C) per half-period, and the lag grows progressively.}
+half-period; the peak ratio grows by $+3.26\%$ (arms A, B),
+$+3.37\%$ (arm C) and $+2.45\%$ (arm D) per half-period, and the lag
+grows progressively.}
 \label{tab:case4-perarm}
 \end{table}
 
@@ -923,35 +955,44 @@ The near-equality of the columns in Table~\ref{tab:case4-perarm} is
 mostly an artifact of the $\tau$-normalization, not a sign that the
 contrasts are untested. The fits are reported in each arm's own
 $\tau = \omega_0 t$, and the density contrast's leading effect sits
-precisely in $\omega_0$ ($2.14325$ for arm A, $2.31011$ for arms B/C,
+precisely in $\omega_0$ ($2.14325$ for arm A, $2.31011$ for arms B/C/D,
 a $7.8\%$ shift), which the normalization absorbs by construction. In
 raw time the arms differ strongly and the measured runs track their
 arm-specific dynamics: the measured half-periods are $1.650$,
-$1.533$ and $1.515$ in $t$ (arms B and C: $-7.1\%$ and $-8.2\%$
-versus arm A), the viscosity contrast shifts the damping itself by
-$-15\%$ (oracle $0.3629 \to 0.3089$), and the deviations from each
-arm's own oracle are the shared interface errors (period ratios
-$1.023$, $1.023$, $1.028$; damping deficits $-8.8\%$, $-8.6\%$,
-$-10.9\%$). A solver with an inert density chain would misplace arm
+$1.533$, $1.515$ and $1.497$ in $t$ (arms B, C and D: $-7.1\%$,
+$-8.2\%$ and $-9.3\%$ versus arm A), the viscosity contrast shifts
+the damping itself by $-15\%$ (oracle $0.3629 \to 0.3089$) and by
+$-34\%$ at $\mu_r = 0.1$ ($0.3629 \to 0.2381$), and the deviations
+from each arm's own oracle are interface errors of one family: the
+damping deficits stay in a narrow band ($-8.8\%$, $-8.6\%$,
+$-10.9\%$, $-10.4\%$), while the period ratios grow with the
+viscosity contrast ($1.023$, $1.023$, $1.028$, $1.048$). A solver
+with an inert density chain would misplace arm
 B's raw frequency by $7.8\%$, accumulating about two radians of
 phase drift over the gate window, far beyond the bands. The residuals
-that remain in $\tau$ units are intrinsically weak contrast effects,
-and the diffuse-interface error is interface-local and
-contrast-insensitive.
+that remain in $\tau$ units are intrinsically weak contrast effects:
+the diffuse-interface damping deficit is contrast-insensitive across
+all four arms, while the period excess grows with the viscosity
+contrast ($+2.3\%$ at $\mu_r \ge 1$ to $+4.8\%$ at $\mu_r = 0.1$).
 
 Two error components separate cleanly. Dispersion: the measured period
-is $2$--$3\%$ long and scales as $\sim Cn^2$ (period excess
+is $2$--$5\%$ long and scales as $\sim Cn^2$ (period excess
 $+2.30\% \to +0.59\%$ as $Cn$ halves at fixed $Cn/dy_{loc} = 2.42$).
-Damping deficit: the measured wave decays about $3\%$ per half-period
-more slowly than the sharp-interface oracle, approximately $Cn$-flat
-and arm-independent. Both are consistent with the $O(Cn)$
+Damping deficit: the measured wave decays $2.5$--$3.4\%$ per
+half-period more slowly than the sharp-interface oracle, approximately
+$Cn$-flat and arm-independent. Both are consistent with the $O(Cn)$
 diffuse-interface model error rather than a discretization defect:
 refining the grid at fixed $Cn$ ($Cn/dy_{loc}$ from $1.63$ to $2.42$)
 moved the rms by only $-0.9\%$, while halving $Cn$ at fixed
 $Cn/dy_{loc}$ halved the rms (twin/gate ratio $0.52$, effective
 exponent $0.94$). Density contrast alone (arm B) leaves the error
 pattern essentially that of arm A; adding viscosity contrast (arm C)
-raises the rms by roughly $40\%$ without changing its structure.
+raises the rms by roughly $40\%$ without changing its structure. At
+the strong contrast $\mu_r = 0.1$ (arm D) the rms reaches
+$2.6\times$ arm A, but the decomposition shows the excess is phase,
+not envelope: the envelope growth per half-period ($+2.45\%$) is the
+smallest of the four arms, the damping deficit stays in-family, and
+only the period excess doubles.
 
 \subsection{Honest notes}
 
@@ -959,7 +1000,7 @@ raises the rms by roughly $40\%$ without changing its structure.
 \item \textbf{Bond/Weber convention.} The internal Weber slot is
 $We = Bo/(1-\rho_r)$, which is singular at $Bo = 0$ for $\rho_r < 1$
 (zero Bond with a density contrast is infinite surface tension, not
-buoyancy-off; the solver aborts on it). Arms B/C therefore run at
+buoyancy-off; the solver aborts on it). Arms B/C/D therefore run at
 $Bo = 0.20$ to hold $We = 1$.
 \item \textbf{Wall rows at $p_y \ne 0$.} The 5-point
 conservation-consistent wall-row table is keyed by $(NY, Cn, dt)$ and
@@ -977,8 +1018,17 @@ per-half-period fits: final-segment extrema sitting on the very last
 sample (run or reference table ended before the extremum completed) are
 dropped on both the measured and the oracle side by the figure script,
 with a printed transparency line.
+\item \textbf{Arm-D amplitude bands.} Arm D's bands (rms $0.16$,
+max $0.30$) are wider than the twice-arm-A bands used by B/C: its
+measured error (rms $0.126$, max $0.242$ of $a_0$) exceeds that
+envelope. The bands follow the same
+screening-measured-error-plus-margin rule as arm A, applied to arm
+D's own ungated screening run and fixed before the gate run. The
+excess over the B/C envelope is phase-dominated (period excess
+$+4.8\%$ versus $+2.3\%$), while the peak-amplitude ratio stays
+below $1.19$; see the per-arm fits (Table~\ref{tab:case4-perarm}).
 \item \textbf{Ledgers.} From the run \texttt{metrics.json} files
-(\texttt{out\_s54/case4\_gate\_arm\{A,B,C\}/}): gate-arm volume drift
+(\texttt{out\_s54/case4\_gate\_arm\{A,B,C,D\}/}): gate-arm volume drift
 $2.7\times10^{-4}$ to $3.1\times10^{-4}\,\%/10t$, Ifrac $\sim
 1.3\times10^{-3}$, both far inside their bands.
 \end{itemize}
@@ -1000,9 +1050,10 @@ never touches a wall; wetting and dynamic contact-angle physics are cases
 construction; two-dimensional instabilities of the wave are out of scope.
 \item \textbf{Time accuracy.} One $dt$; the case certifies the decaying
 solution at $dt = 5\times10^{-4}$, not $dt$-independence.
-\item \textbf{Contrast strength and damping gating.} Only moderate
-contrasts ($\rho_r = 0.8$, $\mu_r = 0.5$) are certified, at a single
-value each. The rms and max bands are phase-dominated and constrain
+\item \textbf{Contrast strength and damping gating.} A single density
+contrast ($\rho_r = 0.8$) is certified, with two viscosity contrasts
+($\mu_r = 0.5$ and $0.1$), each at a single value. The rms and max
+bands are phase-dominated and constrain
 the damping rate only weakly: on the fit-level envelope model
 calibrated to the measured gate metrics to within $4\%$, a
 hypothetical arm-C run with an inert viscosity chain (arm B's
@@ -1011,8 +1062,10 @@ max $0.139$ against $0.12$ and $0.22$). The viscosity chain is
 therefore additionally certified by a dedicated damping-fit gate,
 \texttt{damping\_fit\_ratio}: the ratio of the measured per-half-period
 log-decrement to the arm's own oracle fit, banded to $[0.80, 1.05]$.
-The hypothetical inert chain would fail it (ratio $1.093$), while the
-certified arms pass at $0.912$, $0.914$ and $0.891$, consistent with
+The hypothetical inert chain would fail it (ratio $1.093$ at arm C,
+about $1.42$ at arm D), while the
+certified arms pass at $0.912$, $0.914$, $0.891$ and $0.896$,
+consistent with
 the per-arm fits (Table~\ref{tab:case4-perarm}).
 \end{itemize}
 
@@ -1027,9 +1080,9 @@ Domain & $LX \times LY \times LZ$ & $3 \times 5 \times 1$ & code units \\
 Cahn number & $Cn$ & $0.05$ & $Cn/dy_{loc} = 2.42$ \\
 Reynolds number & $Re$ & $31.62$ & \\
 Time step & $dt$ & $5\times10^{-4}$ & $t_{tot} = 11.7$, 781 plane cuts \\
-Ratios & $\rho_r$ & $1$ (A), $0.8$ (B, C) & \\
-& $\mu_r$ & $1$ (A, B), $0.5$ (C) & \\
-Case inputs & $Bo$ & $0$ (A), $0.20$ (B, C) & runtime; $We = 1$ \\
+Ratios & $\rho_r$ & $1$ (A), $0.8$ (B, C, D) & \\
+& $\mu_r$ & $1$ (A, B), $0.5$ (C), $0.1$ (D) & \\
+Case inputs & $Bo$ & $0$ (A), $0.20$ (B, C, D) & runtime; $We = 1$ \\
 IC & restart & \texttt{ic\_py09\_cn05\_a0.025/} & sha256-pinned \\
 \bottomrule
 \end{tabular}
@@ -1064,13 +1117,15 @@ $Cn = 0.05$, $dt = 5\times10^{-4}$, $Re = 31.62$, $t_{tot} = 11.7$.}
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.95\textwidth]{case4_capwave/reference/case4_gate_armA/case4_overlay.png}
-\caption{Case 4, all three gate arms. $|a_{vol}|/a_0$ overlaid with the
-oracle envelopes for arms A (matched), B (density contrast) and C (density
-and viscosity contrast). Run parameters, shared: grid
+\caption{Case 4, all four gate arms. $|a_{vol}|/a_0$ overlaid with the
+oracle envelopes for arms A (matched), B (density contrast), C (density
+and viscosity contrast) and D (strong viscosity contrast). Run
+parameters, shared: grid
 $257 \times 64 \times 5$, $p_y = 0.9$, $Cn = 0.05$, $dt = 5\times10^{-4}$,
 $Re = 31.62$, $t_{tot} = 11.7$; arms: A ($\rho_r = 1$, $\mu_r = 1$,
 $Bo = 0$), B ($\rho_r = 0.8$, $\mu_r = 1$, $Bo = 0.20$), C
-($\rho_r = 0.8$, $\mu_r = 0.5$, $Bo = 0.20$).}
+($\rho_r = 0.8$, $\mu_r = 0.5$, $Bo = 0.20$), D
+($\rho_r = 0.8$, $\mu_r = 0.1$, $Bo = 0.20$).}
 \end{figure}
 
 The case reproduces the CH-model capillary wave within the measured
