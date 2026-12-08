@@ -1,3 +1,10 @@
 # generated synthetic planes (fully reproducible: gen_synthetic_case4.py, ~7 s)
 case4_capwave/synth_run_A/pln_*.bin
 __pycache__/
+# convergence twin: deliberately NOT in the repository (validation.tex honest note)
+case4_capwave/case4_conv_cn025_ny513.json
+case4_capwave/ic_conv_cn025_ny513_a0.025/
+# arm-D screening reference figure (determinism twin; gate figures are committed)
+case4_capwave/reference/case4_screen_armD/
+# campaign movies, not doc-referenced
+campaign/movies/
