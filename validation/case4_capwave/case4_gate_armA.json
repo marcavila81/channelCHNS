@@ -1,0 +1,104 @@
+{
+  "name": "case4_capwave_gate_armA",
+  "case_type": "capwave",
+  "description": "PRE-REGISTERED GATE (Knowledge entry 2026-12-08, decision logged before launch). Case 4 arm A: capillary-wave decay of a single-mode slab interface (lambda=3, a0=0.025, release from rest, light phase above, no contact line) vs the exact two-fluid Prosperetti oracle. Matched fluid (rho_r=1.0, mu_r=1.0), Bo=0, Re=31.62, alpha = 0.064727. GATE CONFIG (Marc's decision 2026-12-08): Cn=0.05, NY=257, p_y=0.9 blended wall-normal grid (Cn/dy_loc = 2.42), certified by the py09_cn05 grid diagnostic. Bands per pre-registered rule (screening-measured error + margin, >= 10x instrument floor): screening rms 0.048353*a0 -> band 0.06; max 0.088953*a0 -> band 0.11; floor 3.7e-6*a0 (quadrature) so bands sit > 10^4 x floor. Identical build flags and IC to case4_screen_py09_cn05 (determinism cross-check expected, NOT gated). Primary gate metric: a_vol vs |a_ref(tau)| on tau in [0, 25], tau = omega0*t, omega0 = 2.14325044527.",
+  "binary": "../../code/wnCH_NS",
+  "build_flags": "-DNY=257 -DNX=64 -DNZ=5 -DLX=3.0 -DLY=5.0 -DLZ=1.0 -DCn=0.05 -Dp_y=0.9 -Ddt=5e-4 -Drho_r=1.0 -DRe=31.62 -Drestart=1",
+  "runtime_input": {
+    "th_s": 90.0,
+    "Bo": 0.0,
+    "t_tot": 11.7,
+    "dt_mp": 0.5,
+    "dt_rms": 0.5,
+    "dt_pln": 0.015,
+    "dt_bin": 2.0,
+    "outdir": "output"
+  },
+  "compile_time": {
+    "rho_r": 1.0,
+    "mu_r": 1.0,
+    "Cn": 0.05,
+    "Re": 31.62,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "p_y": 0.9,
+    "grid": {
+      "NY": 257,
+      "NX": 64,
+      "NZ": 5
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 1.0
+    }
+  },
+  "design": {
+    "arm": "A",
+    "a0": 0.025,
+    "y0": 2.5,
+    "lambda": 3.0,
+    "light_above": true,
+    "alpha": 0.064727,
+    "dt_pln": 0.015,
+    "tau_min": 0.0,
+    "tau_max": 25.0,
+    "omega0_expected": 2.14325044527,
+    "reference_curve": "case4_reference_A.txt",
+    "p_y": 0.9,
+    "gate": "armA"
+  },
+  "ic_files": {
+    "ch_s.bin": "ic_py09_cn05_a0.025/ch_s.bin",
+    "ux_s.bin": "ic_py09_cn05_a0.025/ux_s.bin",
+    "uy_s.bin": "ic_py09_cn05_a0.025/uy_s.bin",
+    "uz_s.bin": "ic_py09_cn05_a0.025/uz_s.bin",
+    "ch_s_sha256": "50c0f29a7c37ac95c8cdd7e1c9372e1800a0caa7910369b6336b16daf18008a9"
+  },
+  "oracle": {
+    "a_vol_rms_abs_over_a0": {
+      "max": 0.06
+    },
+    "a_vol_max_abs_over_a0": {
+      "max": 0.11
+    },
+    "a_vol_ic_abs_err_over_a0": {
+      "max": 0.001
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 0.05
+    },
+    "Ifrac_abs_max": {
+      "max": 0.01
+    }
+  },
+  "hard_checks": {
+    "exit_code": 0,
+    "files": [
+      "run_info.txt",
+      "ycg.txt",
+      "diag_v_int.txt",
+      "ch.bin",
+      "ux.bin",
+      "uy.bin",
+      "uz.bin"
+    ],
+    "all_finite": true,
+    "ic_checksum_ch_s": true
+  },
+  "reported_not_gated": {
+    "note": "secondary estimators and drifts: contour/crest metrics carry O(dy^2) interpolation bias (~2-3e-2*a0, measured on synthetic); umax is the spurious-current scale (linear theory gives umax ~ omega0*a0 ~ 5.4e-2 as the PHYSICAL velocity here, so umax_max is NOT a spurious-current gate in case 4, unlike cases 1-3)",
+    "a_vol_rms_rel": {},
+    "a_cont_rms_abs_over_a0": {},
+    "a_cont_max_abs_over_a0": {},
+    "crest_rms_abs_over_a0": {},
+    "crest_max_abs_over_a0": {},
+    "umax_max": {},
+    "volume_rel_drift_abs": {},
+    "cg_abs_drift": {}
+  }
+}
