@@ -462,6 +462,33 @@ def run_case4(case, case_path, args):
     print(f"  a_cont: rms {rms_abs_cont:.3e}*a0  max {max_abs_cont:.3e}*a0  (reported)")
     print(f"  crest : rms {rms_abs_cr:.3e}*a0  max {max_abs_cr:.3e}*a0  (reported)")
 
+    # ---------- damping fit over the gate window (gate metric damping_fit_ratio) ----------
+    # Same extraction as case4_capwave/plot_case4_figures.py: clean-interior-extrema
+    # log-decrement with the truncation guard; measured side restricted to the gate
+    # window tau in [tau_min, tau_max], oracle side on its own full-table segmentation
+    # (identical clean peaks; the figure script's guard drops only the >25 table tail).
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "case4_capwave"))
+    import plot_case4_figures as p4
+    tw = taus[win]; aw = a_vols[win]
+    xs_fit = p4.crossings(tw.tolist(), aw.tolist())
+    _, pa_fit, _drop = p4.seg_peaks(tw.tolist(), aw.tolist(), xs_fit, float(tw[-1]))
+    delta_fit = p4.log_decrement(pa_fit)
+    oxs_fit = p4.oracle_crossings(ref_tau, ref_amp, a0)
+    obl = [0.0] + list(oxs_fit) + [float(ref_tau[-1])]
+    opt, opa = [], []
+    for k in range(len(obl) - 1):
+        m = (ref_tau >= obl[k] - 1e-12) & (ref_tau <= obl[k + 1] + 1e-12)
+        if m.any():
+            i = int(np.argmax(ref_amp[m]))
+            opt.append(float(ref_tau[m][i])); opa.append(float(ref_amp[m][i]))
+    if opt and abs(opt[-1] - float(ref_tau[-1])) <= 1e-12:
+        opt.pop(); opa.pop()
+    delta_ref = p4.log_decrement(opa)
+    damping_fit_ratio = float(delta_fit / delta_ref)
+    print(f"  damping fit (window tau [{tau_min}, {tau_max}]): "
+          f"delta_fit {delta_fit:.6f} vs oracle {delta_ref:.6f} "
+          f"-> damping_fit_ratio {damping_fit_ratio:.6f}")
+
     # ---------- ledgers / drifts ----------
     tsY, ycg, vol = np.loadtxt(DATA / "ycg.txt", unpack=True)
     _D = np.loadtxt(DATA / "diag_v_int.txt")
@@ -505,6 +532,9 @@ def run_case4(case, case_path, args):
         "crest_max_abs_over_a0": max_abs_cr,
         "M_int_w_rel_drift_pct_per_10t": ledg,
         "Ifrac_abs_max": float(np.max(np.abs(Ifrac - 1.0))),
+        "damping_delta_fit": float(delta_fit),
+        "damping_delta_fit_ref": float(delta_ref),
+        "damping_fit_ratio": damping_fit_ratio,
         "umax_max": float(umax.max()),
         "volume_rel_drift_abs": volume_rel_drift_abs,
         "cg_abs_drift": cg_abs_drift,

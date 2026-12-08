@@ -73,6 +73,9 @@
     },
     "Ifrac_abs_max": {
       "max": 0.01
+    },
+    "damping_fit_ratio": {
+      "band": [0.80, 1.05]
     }
   },
   "hard_checks": {
