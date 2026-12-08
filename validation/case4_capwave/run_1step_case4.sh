@@ -73,10 +73,15 @@ EOF
 echo "running one CN step in $WD ..."
 (cd "$WD" && "$BIN" case.in)
 
-# locate the solver's initial-field dump (case-2 convention; outdir ./)
-CH0="$WD/ch0.bin"
-if [ ! -f "$CH0" ]; then
-    CH0=$(find "$WD" -name "ch0.bin" -type f 2>/dev/null | head -n 1)
+# locate the solver's initial-field dump (outdir ./). Naming changed to
+# zero-padded %05.2f (commit 3be8f4a): current builds write ch_0.00.bin;
+# older builds wrote ch0.bin. Accept either.
+CH0=""
+for cand in "$WD/ch0.bin" "$WD/ch_0.00.bin"; do
+    if [ -f "$cand" ]; then CH0="$cand"; break; fi
+done
+if [ -z "$CH0" ]; then
+    CH0=$(find "$WD" \( -name "ch0.bin" -o -name "ch_0.00.bin" \) -type f 2>/dev/null | head -n 1)
 fi
 if [ -z "$CH0" ] || [ ! -f "$CH0" ]; then
     echo "ERROR: no ch0.bin found under $WD (expected the solver's initial dump)" >&2
