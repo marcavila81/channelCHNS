@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""YL initial-condition generator (case2): build ch_s.bin / ux_s.bin / uy_s.bin /
-uz_s.bin for -Drestart=1 from the axisymmetric Young-Laplace member at a target
-volume, plus case2_yl_profile.txt and case2_ygrid.txt.
+"""Initial-condition generator for channelCHNS restart runs (-Drestart=1):
+build ch_s.bin / ux_s.bin / uy_s.bin / uz_s.bin (spectral, float32) plus
+per-case diagnostics.
+
+Modes:
+  --mode yl      (default, case 2): axisymmetric Young-Laplace member at a
+                 target volume, plus case2_yl_profile.txt / case2_ygrid.txt.
+  --mode capwave (case 4): capillary-wave slab,
+                 c = tanh((y - y0 - a*cos(2*pi*x/LX)) / (sqrt(2)*Cn)),
+                 z-invariant, light phase (c=+1) above by default
+                 (RT-stable orientation for rho_r < 1), release from rest
+                 (zero velocity files), plus case4_capwave_ic.txt.
 
 Layout (mirrors the code exactly):
   - physical padded real grid per row i: A[ix, l], ix in [0,NXP), l in [0,2*NZP-2),
@@ -28,14 +37,24 @@ import argparse, hashlib, json, math, os, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "p2c_meter"))
-import compare_YL_v5 as v5  # yl_member_at_volume, member_interp, REF
+
+_YL = None
+
+
+def yl():
+    """Lazy import of p2c_meter/compare_YL_v5 (only needed for --mode yl)."""
+    global _YL
+    if _YL is None:
+        sys.path.insert(0, os.path.join(HERE, "..", "p2c_meter"))
+        import compare_YL_v5
+        _YL = compare_YL_v5
+    return _YL
 
 
 def yl_member_code(case_deg, V_lam, sB):
     """Member at volume V_lam (lambda^3); returns (mh_code, r_at_code, mem)."""
-    mem = v5.yl_member_at_volume(case_deg, V_lam)
-    mh_lam, r_at_lam = v5.member_interp(mem)
+    mem = yl().yl_member_at_volume(case_deg, V_lam)
+    mh_lam, r_at_lam = yl().member_interp(mem)
     def r_at_code(h_code):
         return r_at_lam(h_code / sB) * sB
     return mh_lam * sB, r_at_code, mem
@@ -144,7 +163,7 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
             for h in np.linspace(0, mh_code, 400):
                 f.write("%.10f %.10f\n" % (r_at(h), h))
         else:
-            mh_lam, r_at_lam = v5.member_interp(mem)
+            mh_lam, r_at_lam = yl().member_interp(mem)
             f.write("# r height_above_wall (code units); YL member at V=%.6f lam^3\n" % mem["V"])
             for hL in np.linspace(0, mh_lam, 400):
                 f.write("%.10f %.10f\n" % (r_at_lam(hL) * sB, hL * sB))
@@ -165,6 +184,83 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
     return info
 
 
+def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir):
+    """Case-4 capillary-wave slab IC: c = tanh((y - y0 - a*cos(2*pi*x/LX))
+    / (sqrt(2)*Cn)), z-invariant; light phase (c=+1) above by default.
+    Release from rest: ch_s.bin + zero ux/uy/uz_s.bin + diagnostics."""
+    if not 0.0 < y0 < LY:
+        raise SystemExit("y0 must lie inside the channel (0 < y0 < LY)")
+    if a < 0.0:
+        raise SystemExit("a must be >= 0")
+    NXP = NX + NX // 2
+    NZP = NZ + NZ // 2
+    k = 2.0 * math.pi / LX
+    w = math.sqrt(2.0) * Cn
+
+    # grids: identical conventions to gen() (mirror the code exactly)
+    y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1)))
+                  for i in range(NY)])
+    ix = np.arange(NXP)
+    x = LX * (ix / NXP - 0.5)
+    eta = y0 + a * np.cos(k * x)                    # interface height (NXP,)
+
+    A = np.empty((NY, NXP, 2 * NZP - 2), dtype=np.float64)
+    for i, yi in enumerate(y):
+        c1d = np.tanh((yi - eta) / w)               # +1 above (light above)
+        if light == "below":
+            c1d = -c1d
+        A[i, :, :] = c1d[:, np.newaxis]             # z-invariant slab (broadcast over z)
+
+    # forward FFT + packing: identical to gen() (verified against ch0.bin
+    # of a 1-step run in the case-2 work, max abs err 1.3e-4 = float32).
+    # CONTRACT: this numpy emulation of the cuFFT R2C rank-2 plan is exact
+    # only because the profile is EVEN in x (cos(kx)): the x-DFT of every
+    # z-column is purely real, so the ComplexWarning from rfft discarding
+    # the x-FFT's imaginary part is benign (discarded values ~1e-17).  For
+    # an x-ASYMMETRIC IC use fft twice + truncate: F = fft(fft(A,1),2)[:,:,:NZP].
+    F = np.fft.rfft(np.fft.fft(A, axis=1), axis=2)  # (NY, NXP, NZP), unnormalized
+    F /= (NXP * (2 * NZP - 2))
+    ch = np.zeros((NY, NX, NZ), dtype=np.complex128)
+    for mx in range(NX):
+        ip = mx if mx < NX // 2 else NXP + (mx - NX)
+        for mz in range(NZ):
+            if mx == NX // 2 or mz == NZ - 1:
+                continue                           # zeroed by padBackward_k
+            ch[:, mx, mz] = F[:, ip, mz]
+    chf = ch.reshape(-1)
+    buf = np.empty(2 * chf.size, dtype=np.float32)
+    buf[0::2] = chf.real.astype(np.float32)
+    buf[1::2] = chf.imag.astype(np.float32)
+
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "ch_s.bin"), "wb") as f:
+        f.write(buf.tobytes())
+    zero = np.zeros(2 * NY * NX * NZ, dtype=np.float32)
+    for nm in ("ux_s.bin", "uy_s.bin", "uz_s.bin"):
+        with open(os.path.join(outdir, nm), "wb") as f:
+            f.write(zero.tobytes())
+
+    # diagnostics: analytic c(y) at the crest (x=0) and trough (x=-LX/2)
+    with open(os.path.join(outdir, "case4_capwave_ic.txt"), "w") as f:
+        f.write("# case-4 capwave IC diagnostics: y, c(y, x=0), c(y, x=-LX/2)\n")
+        f.write("# a=%.10g y0=%.10g k=%.10g light=%s Cn=%g "
+                "(tanh((y - y0 - a*cos(kx))/(sqrt(2)*Cn)))\n"
+                % (a, y0, k, light, Cn))
+        for yi in y:
+            c_crest = math.tanh((yi - y0 - a) / w)
+            c_trough = math.tanh((yi - y0 + a) / w)
+            if light == "below":
+                c_crest, c_trough = -c_crest, -c_trough
+            f.write("%.10f %.10f %.10f\n" % (yi, c_crest, c_trough))
+
+    sha = hashlib.sha256(open(os.path.join(outdir, "ch_s.bin"), "rb").read()).hexdigest()
+    print(f"wrote {outdir}/ch_s.bin ux_s.bin uy_s.bin uz_s.bin case4_capwave_ic.txt")
+    print(f"sha256(ch_s.bin) = {sha}")
+    return {"sha256_ch_s": sha, "mode": "capwave", "a": a, "y0": y0, "k": k,
+            "light": light, "Cn": Cn, "LX": LX, "LY": LY, "LZ": LZ,
+            "NY": NY, "NX": NX, "NZ": NZ}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--NY", type=int, required=True)
@@ -183,10 +279,26 @@ def main():
                          "about the contact point by s, solved so V = --V_code_target")
     ap.add_argument("--V_code", type=float, default=None,
                     help="target IC volume in code^3 for --pin_r0 mode")
+    ap.add_argument("--mode", choices=["yl", "capwave"], default="yl")
+    ap.add_argument("--a", type=float, default=None,
+                    help="capwave: interface amplitude a (code units), required")
+    ap.add_argument("--y0", type=float, default=None,
+                    help="capwave: mean interface height (default LY/2, mid-channel)")
+    ap.add_argument("--light", choices=["above", "below"], default="above",
+                    help="capwave: side holding the light phase c=+1 "
+                         "(default above = RT-stable for rho_r < 1)")
     ap.add_argument("--outdir", required=True)
     a = ap.parse_args()
-    info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad, a.V_lam, a.outdir,
-               pin_r0=a.pin_r0, V_code_target=a.V_code)
+    if a.mode == "capwave":
+        if a.a is None:
+            ap.error("--a is required for --mode capwave")
+        y0 = a.y0 if a.y0 is not None else 0.5 * a.LY
+        info = gen_capwave(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn,
+                           a.a, y0, a.light, a.outdir)
+    else:
+        info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad,
+                   a.V_lam, a.outdir,
+                   pin_r0=a.pin_r0, V_code_target=a.V_code)
     with open(os.path.join(a.outdir, "ic_info.json"), "w") as f:
         json.dump(info, f, indent=2)
 

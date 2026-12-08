@@ -1,0 +1,66 @@
+{
+  "name": "case4_capwave_armA_1step",
+  "case_type": "capwave",
+  "description": "IC round-trip rung for case 4 (NOT a scored case). One CN step (t_tot = dt = 5e-4) of the arm-A capwave IC through the solver's restart branch: the binary loads ch_s.bin (NY*NX*NZ float2 spectral, sha-pinned), dumps its initial field as ch0.bin, and the round trip is verified by check_ch0_case4.py (max abs err gate 5e-4; case-2 calibration on the same packing machinery measured 1.3e-4). Run with run_case.py --no-analyze. This is the definitive solver-side check that the case-4 IC layout (padded grid, rfft/fft rank-2 plan, padBackward packing, light-above orientation) matches initCh's cuFFT expectations at the frozen grid (NY,NX,NZ)=(257,64,5).",
+  "binary": "../../code/wnCH_NS",
+  "build_flags": "-DNY=257 -DNX=64 -DNZ=5 -DLX=3.0 -DLY=5.0 -DLZ=1.0 -DCn=0.025 -Ddt=5e-4 -Drho_r=1.0 -DRe=31.62 -Drestart=1",
+  "runtime_input": {
+    "th_s": 90.0,
+    "Bo": 0.0,
+    "t_tot": 0.0005,
+    "dt_mp": 1.0,
+    "dt_rms": 1.0,
+    "dt_pln": 1.0,
+    "dt_bin": 1.0,
+    "outdir": "output_case4_1step"
+  },
+  "compile_time": {
+    "rho_r": 1.0,
+    "mu_r": 1.0,
+    "Cn": 0.025,
+    "Re": 31.62,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "grid": {
+      "NY": 257,
+      "NX": 64,
+      "NZ": 5
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 1.0
+    }
+  },
+  "design": {
+    "arm": "A",
+    "a0": 0.025,
+    "y0": 2.5,
+    "lambda": 3.0,
+    "light_above": true,
+    "alpha": 0.064720,
+    "dt_pln": 1.0,
+    "tau_min": 0.0,
+    "tau_max": 0.0,
+    "omega0_expected": 2.14325044527,
+    "reference_curve": "case4_reference_A.txt"
+  },
+  "ic_files": {
+    "ch_s.bin": "ic_a0.025/ch_s.bin",
+    "ux_s.bin": "ic_a0.025/ux_s.bin",
+    "uy_s.bin": "ic_a0.025/uy_s.bin",
+    "uz_s.bin": "ic_a0.025/uz_s.bin",
+    "ch_s_sha256": "d05d579ca240b9e4af0ff7cb9f20ac6b82ed998b7e584b21453a13f37bb5dcfc"
+  },
+  "oracle": {},
+  "hard_checks": {
+    "files": [],
+    "all_finite": false,
+    "ic_checksum_ch_s": true
+  },
+  "reference_note": "ch0.bin is the solver's initial-field dump (case-2 convention); locate it in the run/output directory and compare with: python check_ch0_case4.py --ch0 <path>/ch0.bin --ch-s ch_s.bin (expect max abs err ~1.3e-4, f32 storage rounding)"
+}

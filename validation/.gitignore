@@ -1,0 +1,3 @@
+# generated synthetic planes (fully reproducible: gen_synthetic_case4.py, ~7 s)
+case4_capwave/synth_run_A/pln_*.bin
+__pycache__/

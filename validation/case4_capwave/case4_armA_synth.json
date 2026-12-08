@@ -1,0 +1,75 @@
+{
+  "name": "case4_capwave_armA_synth",
+  "case_type": "capwave",
+  "description": "SYNTHETIC pipeline check for the case-4 analysis (NOT a solver run). Data directory is produced by gen_synthetic_case4.py: planes with the interface EXACTLY eta = y0 + a_s(t)*cos(kx), a_s = signed Prosperetti modal amplitude, rendered tanh, float32. Checks that analysis.py run_case4 (numpy) reproduces the pure-stdlib estimator floor measured on the server (server_synth_A/floor_case4.txt): a_vol rms ~7e-5*a0, max ~1.2e-4*a0, IC err ~9e-5. a_cont and crest carry the known O(dy^2) contour-interpolation bias (~2-3e-2*a0) and are gated loosely here, report-only in the real case. Ledger/Ifrac gates are razor-thin because the synthetic diag files are exact constants.",
+  "design": {
+    "arm": "A",
+    "a0": 0.025,
+    "y0": 2.5,
+    "lambda": 3.0,
+    "light_above": true,
+    "alpha": 0.064720,
+    "dt_pln": 0.015,
+    "tau_min": 0.0,
+    "tau_max": 25.0,
+    "omega0_expected": 2.14325044527,
+    "reference_curve": "synth_run_A/case4_reference_A.txt"
+  },
+  "compile_time": {
+    "rho_r": 1.0,
+    "mu_r": 1.0,
+    "Cn": 0.025,
+    "Re": 31.62,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "grid": {
+      "NY": 257,
+      "NX": 64,
+      "NZ": 5
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 1.0
+    }
+  },
+  "oracle": {
+    "a_vol_rms_abs_over_a0": {
+      "max": 3e-4
+    },
+    "a_vol_max_abs_over_a0": {
+      "max": 5e-4
+    },
+    "a_vol_ic_abs_err_over_a0": {
+      "max": 2e-4
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 1e-6
+    },
+    "Ifrac_abs_max": {
+      "max": 1e-9
+    },
+    "a_cont_rms_abs_over_a0": {
+      "max": 5e-2
+    },
+    "crest_max_abs_over_a0": {
+      "max": 5e-2
+    }
+  },
+  "hard_checks": {
+    "files": [],
+    "all_finite": true
+  },
+  "reported_not_gated": {
+    "note": "cross-check vs server stdlib run: compare floor_case4.txt and case4_amplitude.txt against server_synth_A/",
+    "a_vol_rms_rel": {},
+    "umax_max": {},
+    "volume_rel_drift_abs": {},
+    "cg_abs_drift": {}
+  },
+  "reference_note": "server-side stdlib twin (Linux x86-64, Python 3.12): a_vol rms 6.96e-5*a0, max 1.15e-4*a0, ic err 9.42e-5*a0, rmsRel 2.15e-4; a_cont rms 2.21e-2*a0; see server_synth_A/floor_case4.txt"
+}

@@ -1,0 +1,101 @@
+{
+  "name": "case4_capwave_armA_draft",
+  "case_type": "capwave",
+  "description": "DRAFT, NOT PRE-REGISTERED. Case 4 arm A: capillary-wave decay of a single-mode slab interface (lambda=3, a0=0.025, release from rest, light phase above, no contact line) vs the exact two-fluid Prosperetti oracle. Matched fluid (rho_r=1.0, mu_r=1.0), Bo=0, Re=31.62 so alpha = nu*k^2/omega0 = 0.064720 matches Popinet's capwave matched case. Primary gate metric: a_vol (volume-projection modal amplitude) vs |a_ref(tau)| on tau in [0, 25], tau = omega0*t, omega0 = 2.14325044527. Estimator floor (synthetic, this grid): rms 7e-5*a0, max 1.2e-4*a0; the DRAFT oracle numbers below leave room for solver discretization error and MUST be fixed in the pre-registration Knowledge entry BEFORE any launch. Open pre-registration items: a0 = 0.025 vs 0.05; whether the Re=10 screening arm joins the ladder. Runtime cadences dt_mp/dt_rms are provisional. th_s is a dummy (restart branch ignores it, verified mod_nonlinear.cu:1016). Reference curve: python prosperetti.py --arm A --a0 0.025 --tau-max 27.5 --dtau 0.01 --out case4_reference_A.txt (arm B/C analogous, omega0 2.31011350885).",
+  "binary": "../../code/wnCH_NS",
+  "build_flags": "-DNY=257 -DNX=64 -DNZ=5 -DLX=3.0 -DLY=5.0 -DLZ=1.0 -DCn=0.025 -Ddt=5e-4 -Drho_r=1.0 -DRe=31.62 -Drestart=1",
+  "runtime_input": {
+    "th_s": 90.0,
+    "Bo": 0.0,
+    "t_tot": 11.7,
+    "dt_mp": 0.5,
+    "dt_rms": 0.5,
+    "dt_pln": 0.015,
+    "dt_bin": 2.0,
+    "outdir": "output_case4_armA"
+  },
+  "compile_time": {
+    "rho_r": 1.0,
+    "mu_r": 1.0,
+    "Cn": 0.025,
+    "Re": 31.62,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "grid": {
+      "NY": 257,
+      "NX": 64,
+      "NZ": 5
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 1.0
+    }
+  },
+  "design": {
+    "arm": "A",
+    "a0": 0.025,
+    "y0": 2.5,
+    "lambda": 3.0,
+    "light_above": true,
+    "alpha": 0.064720,
+    "dt_pln": 0.015,
+    "tau_min": 0.0,
+    "tau_max": 25.0,
+    "omega0_expected": 2.14325044527,
+    "reference_curve": "case4_reference_A.txt"
+  },
+  "ic_files": {
+    "ch_s.bin": "ic_a0.025/ch_s.bin",
+    "ux_s.bin": "ic_a0.025/ux_s.bin",
+    "uy_s.bin": "ic_a0.025/uy_s.bin",
+    "uz_s.bin": "ic_a0.025/uz_s.bin",
+    "ch_s_sha256": "d05d579ca240b9e4af0ff7cb9f20ac6b82ed998b7e584b21453a13f37bb5dcfc"
+  },
+  "oracle": {
+    "a_vol_rms_abs_over_a0": {
+      "max": 2e-3
+    },
+    "a_vol_max_abs_over_a0": {
+      "max": 5e-3
+    },
+    "a_vol_ic_abs_err_over_a0": {
+      "max": 1e-3
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 0.05
+    },
+    "Ifrac_abs_max": {
+      "max": 0.01
+    }
+  },
+  "hard_checks": {
+    "exit_code": 0,
+    "files": [
+      "run_info.txt",
+      "ycg.txt",
+      "diag_v_int.txt",
+      "ch.bin",
+      "ux.bin",
+      "uy.bin",
+      "uz.bin"
+    ],
+    "all_finite": true,
+    "ic_checksum_ch_s": true
+  },
+  "reported_not_gated": {
+    "note": "secondary estimators and drifts: contour/crest metrics carry O(dy^2) interpolation bias (~2-3e-2*a0, measured on synthetic); umax is the spurious-current scale (linear theory gives umax ~ omega0*a0 ~ 5.4e-2 as the PHYSICAL velocity here, so umax_max is NOT a spurious-current gate in case 4, unlike cases 1-3)",
+    "a_vol_rms_rel": {},
+    "a_cont_rms_abs_over_a0": {},
+    "a_cont_max_abs_over_a0": {},
+    "crest_rms_abs_over_a0": {},
+    "crest_max_abs_over_a0": {},
+    "umax_max": {},
+    "volume_rel_drift_abs": {},
+    "cg_abs_drift": {}
+  }
+}
