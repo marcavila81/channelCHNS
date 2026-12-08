@@ -1,0 +1,17 @@
+{
+  "case": "case3_r4_plus50pct",
+  "t_end": 49.83,
+  "metrics": {
+    "attached_through_end": false,
+    "pinched_by_end": true,
+    "t_cross_below_fold": NaN,
+    "t_pinch": 40.06,
+    "V_pinch": 3.0618081541492823,
+    "r0_min_ratio": 0.10002275842414131,
+    "M_int_w_rel_drift_pct_per_10t": 0.06497252612845053,
+    "U_inf_post_last10t": 0.02433868327768452,
+    "umax_max": 0.118939467,
+    "V_rel_end": -0.0399123371350637
+  },
+  "oracle_pass": true
+}
