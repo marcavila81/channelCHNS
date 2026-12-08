@@ -61,6 +61,8 @@ def run_case2(case, case_path, args):
     if missing:
         print("HARD CHECK FAIL: missing files:", missing); sys.exit(2)
 
+# NOTE: p_y=0 Chebyshev hardcoded here (case ran p_y=0); only run_case4 honors design.p_y
+
     y = LY * 0.5 * (1.0 - np.cos(np.pi * np.arange(NY) / (NY - 1)))
     x = LX * (np.arange(NXP) / NXP - 0.5)
 
@@ -193,6 +195,8 @@ def run_case3(case, case_path, args):
     if not list(DATA.glob("pln_*.bin")): missing.append("pln_*.bin")
     if missing:
         print("HARD CHECK FAIL: missing files:", missing); sys.exit(2)
+
+# NOTE: p_y=0 Chebyshev hardcoded here (case ran p_y=0); only run_case4 honors design.p_y
 
     y = LY * 0.5 * (1.0 - np.cos(np.pi * np.arange(NY) / (NY - 1)))
     x = LX * (np.arange(NXP) / NXP - 0.5)
@@ -352,7 +356,11 @@ def run_case4(case, case_path, args):
     if missing:
         print("HARD CHECK FAIL: missing files:", missing); sys.exit(2)
 
-    y = LY * 0.5 * (1.0 - np.cos(np.pi * np.arange(NY) / (NY - 1)))
+    # wall-normal nodes: p_y blend, mirrors mod_compFD.cu exactly (p_y=0 -> Chebyshev)
+    p_y = float(dsg.get("p_y", 0.0))
+    iy = np.arange(NY)
+    y = LY * 0.5 * (2.0 * (1.0 - p_y) * (0.5 - 0.5 * np.cos(np.pi * iy / (NY - 1)))
+                    + 2.0 * p_y * iy / (NY - 1))
     x = LX * (np.arange(NXP) / NXP - 0.5)
     ck = np.cos(k * x)
     dx = LX / NXP

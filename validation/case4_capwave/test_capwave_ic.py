@@ -17,7 +17,12 @@ Validates (independently of how ch_s.bin was produced):
 
 Usage:
   python3 test_capwave_ic.py --indir IC_DIR --NY 257 --NX 64 --NZ 5 \
-      --LX 3 --LY 5 --LZ 1 --Cn 0.025 --a 0.025 [--y0 2.5] [--light above]
+      --LX 3 --LY 5 --LZ 1 --Cn 0.025 --a 0.025 [--y0 2.5] [--light above] \
+      [--p_y 0.9]
+
+--p_y (default 0.0) must match the blend used to generate the IC
+(gen_ic.py --p_y) and the solver build flag -Dp_y; p_y=0 is the pure
+Chebyshev-Gauss-Lobatto grid of the historical case-1-3 campaigns.
 
 Exit code 0 = all gates pass.
 """
@@ -65,9 +70,13 @@ def main():
     ap.add_argument("--y0", type=float, default=None,
                     help="mean interface height (default LY/2)")
     ap.add_argument("--light", choices=["above", "below"], default="above")
+    ap.add_argument("--p_y", type=float, default=0.0,
+                    help="wall-normal grid blend used to generate the IC "
+                         "(must match gen_ic.py --p_y and the solver -Dp_y)")
     args = ap.parse_args()
     NY, NX, NZ = args.NY, args.NX, args.NZ
     LX, LY, Cn = args.LX, args.LY, args.Cn
+    p_y = args.p_y
     y0 = args.y0 if args.y0 is not None else 0.5 * LY
     a = args.a
     sgn = 1.0 if args.light == "above" else -1.0
@@ -118,7 +127,11 @@ def main():
     # 3. reconstruction on the padded grid vs analytic
     tw = [[cmath.exp(2j * math.pi * ip * ix / NXP) for ix in range(NXP)]
           for ip in range(NXP)]
-    y = [0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1))) for i in range(NY)]
+    # wall-normal nodes: same p_y blend as gen_ic.py and mod_compFD.cu
+    # (p_y=0 = pure Chebyshev-Gauss-Lobatto, historical default)
+    y = [0.5 * LY * (2.0 * (1.0 - p_y)
+                     * (0.5 - 0.5 * math.cos(math.pi * i / (NY - 1)))
+                     + 2.0 * p_y * i / (NY - 1)) for i in range(NY)]
     max_diff = 0.0
     max_imag = 0.0
     c_rec_rows = []
@@ -184,7 +197,7 @@ def main():
           "diff %.2e)" % (yc, y0 + a, abs(yc - (y0 + a))))
     print("zero crossing at trough x=-LX/2:  y = %.6f (want y0-a = %.6f, "
           "diff %.2e)" % (yt, y0 - a, abs(yt - (y0 - a))))
-    # gate note: linear interpolation on the Chebyshev grid carries an
+    # gate note: linear interpolation on the wall-normal grid carries an
     # O(dy^3/w^3) bias (measured ~7e-4 at mid-channel); amplitude/orientation
     # bugs shift the crossing by O(a).
     if yc is None or abs(yc - (y0 + a)) > 5e-3:

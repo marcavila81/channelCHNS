@@ -14,8 +14,10 @@ Modes:
 
 Layout (mirrors the code exactly):
   - physical padded real grid per row i: A[ix, l], ix in [0,NXP), l in [0,2*NZP-2),
-    x = LX*(ix/NXP - 0.5), z = LZ*(l/(2*NZP-2) - 0.5), y_i = LY/2*(1-cos(pi*i/(NY-1)))
-    (same as add_drop_k).
+    x = LX*(ix/NXP - 0.5), z = LZ*(l/(2*NZP-2) - 0.5),
+    y_i = LY/2*(2*(1-p_y)*(0.5-0.5*cos(pi*i/(NY-1))) + 2*p_y*i/(NY-1))
+    with p_y from --p_y (default 0 = Chebyshev, same as add_drop_k; mirrors
+    mod_compFD.cu; the yl member path below stays hardcoded p_y=0).
   - fftForward = cuFFT R2C rank-2 over dims {NXP, 2*NZP-2}: only the LAST (z)
     dimension is R2C-halved; the x dimension gets a full complex FFT. numpy:
     F = rfft(fft(A, axis=1), axis=2), then normalize by 1/(NXP*(2*NZP-2)).
@@ -107,7 +109,7 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
         print(f"member: V={mem['V']:.6f} lam^3 = {V_code:.6f} code^3 (target {V_lam_target:.4f} lam^3); "
               f"h={mem['h']*sB:.4f} r0={mem['r0']*sB:.4f} code")
 
-    # grids
+    # grids (yl member IC: p_y=0 Chebyshev hardcoded; capwave mode honors --p_y)
     y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1))) for i in range(NY)])
     ix = np.arange(NXP); x = LX * (ix / NXP - 0.5)
     l = np.arange(2 * NZP - 2); z = LZ * (l / (2 * NZP - 2) - 0.5)
@@ -184,7 +186,7 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
     return info
 
 
-def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir):
+def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir, p_y=0.0):
     """Case-4 capillary-wave slab IC: c = tanh((y - y0 - a*cos(2*pi*x/LX))
     / (sqrt(2)*Cn)), z-invariant; light phase (c=+1) above by default.
     Release from rest: ch_s.bin + zero ux/uy/uz_s.bin + diagnostics."""
@@ -197,8 +199,10 @@ def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir):
     k = 2.0 * math.pi / LX
     w = math.sqrt(2.0) * Cn
 
-    # grids: identical conventions to gen() (mirror the code exactly)
-    y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1)))
+    # grids: identical conventions to gen() (mirror the code exactly);
+    # wall-normal nodes use the p_y blend from mod_compFD.cu (p_y=0 -> Chebyshev)
+    y = np.array([0.5 * LY * (2.0 * (1.0 - p_y) * (0.5 - 0.5 * math.cos(math.pi * i / (NY - 1)))
+                               + 2.0 * p_y * i / (NY - 1))
                   for i in range(NY)])
     ix = np.arange(NXP)
     x = LX * (ix / NXP - 0.5)
@@ -243,9 +247,9 @@ def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir):
     # diagnostics: analytic c(y) at the crest (x=0) and trough (x=-LX/2)
     with open(os.path.join(outdir, "case4_capwave_ic.txt"), "w") as f:
         f.write("# case-4 capwave IC diagnostics: y, c(y, x=0), c(y, x=-LX/2)\n")
-        f.write("# a=%.10g y0=%.10g k=%.10g light=%s Cn=%g "
+        f.write("# a=%.10g y0=%.10g k=%.10g light=%s Cn=%g p_y=%g "
                 "(tanh((y - y0 - a*cos(kx))/(sqrt(2)*Cn)))\n"
-                % (a, y0, k, light, Cn))
+                % (a, y0, k, light, Cn, p_y))
         for yi in y:
             c_crest = math.tanh((yi - y0 - a) / w)
             c_trough = math.tanh((yi - y0 + a) / w)
@@ -258,7 +262,7 @@ def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir):
     print(f"sha256(ch_s.bin) = {sha}")
     return {"sha256_ch_s": sha, "mode": "capwave", "a": a, "y0": y0, "k": k,
             "light": light, "Cn": Cn, "LX": LX, "LY": LY, "LZ": LZ,
-            "NY": NY, "NX": NX, "NZ": NZ}
+            "NY": NY, "NX": NX, "NZ": NZ, "p_y": p_y}
 
 
 def main():
@@ -287,6 +291,9 @@ def main():
     ap.add_argument("--light", choices=["above", "below"], default="above",
                     help="capwave: side holding the light phase c=+1 "
                          "(default above = RT-stable for rho_r < 1)")
+    ap.add_argument("--p_y", type=float, default=0.0,
+                    help="wall-normal grid blend: 0=Chebyshev (default, production), "
+                         "1=uniform; must match the solver's -Dp_y build flag")
     ap.add_argument("--outdir", required=True)
     a = ap.parse_args()
     if a.mode == "capwave":
@@ -294,7 +301,7 @@ def main():
             ap.error("--a is required for --mode capwave")
         y0 = a.y0 if a.y0 is not None else 0.5 * a.LY
         info = gen_capwave(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn,
-                           a.a, y0, a.light, a.outdir)
+                           a.a, y0, a.light, a.outdir, p_y=a.p_y)
     else:
         info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad,
                    a.V_lam, a.outdir,
