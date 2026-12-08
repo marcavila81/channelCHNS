@@ -100,7 +100,9 @@ extern char OUT[300];   // output directory (trailing slash), default "output/"
 #endif
 
 /*++++++++++++++++++++++++++++ GRID PARAMETERS ++++++++++++++++++++++++*/
+#ifndef p_y
 #define p_y  0.0            // p_y==1-> uniform grid, p_y=0->Chebyshev
+#endif
 			     
 /*+++++++++++++++++++++++++++ OUTPUT PARAMETERS +++++++++++++++++++++++*/
 // Write intervals dt_mp, dt_rms, dt_pln, dt_bin are RUNTIME inputs from the
