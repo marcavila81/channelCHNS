@@ -24,9 +24,10 @@
 set -e
 
 BIN=$1; IC=$2; WD=$3; CHK=${4:-"$(dirname "$0")/check_ch0_case4.py"}
+WANT_SHA=${5:-"d05d579ca240b9e4af0ff7cb9f20ac6b82ed998b7e584b21453a13f37bb5dcfc"}
 
 if [ -z "$BIN" ] || [ -z "$IC" ] || [ -z "$WD" ]; then
-    echo "usage: $0 <binary> <ic_dir> <workdir> [checker]" >&2
+    echo "usage: $0 <binary> <ic_dir> <workdir> [checker] [expected ch_s sha256]" >&2
     exit 2
 fi
 for f in "$BIN" "$CHK"; do
@@ -42,8 +43,8 @@ for f in ch_s.bin ux_s.bin uy_s.bin uz_s.bin; do
     cp "$IC/$f" "$WD/"
 done
 
-# pin the IC by sha256 (pre-registration: d05d579c...)
-WANT_SHA="d05d579ca240b9e4af0ff7cb9f20ac6b82ed998b7e584b21453a13f37bb5dcfc"
+# pin the IC by sha256 (default: pre-registered ic_a0.025 d05d579c...;
+# 5th arg overrides for other pinned ICs)
 if command -v sha256sum >/dev/null 2>&1; then
     GOT_SHA=$(sha256sum "$WD/ch_s.bin" | awk "{print \$1}")
 elif command -v shasum >/dev/null 2>&1; then
