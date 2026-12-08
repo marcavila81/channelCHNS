@@ -1,0 +1,106 @@
+{
+  "name": "case4_capwave_gate_armD",
+  "case_type": "capwave",
+  "description": "PRE-REGISTERED GATE (logged before launch). Case 4 arm D: capillary-wave decay with density and strong viscosity contrast, rho_r=0.8 (light on top), mu_r=0.1, runtime Bo=0.20 (g = Bo*sigma/(rho2-rho1) = 1.0 in code units), Re=31.62, a0=0.025, lambda=3, release from rest, light phase above, no contact line, vs the exact two-fluid Prosperetti oracle (case4_reference_D.txt, omega0 = 2.31011350885). Gate config unchanged (Cn=0.05, NY=257, p_y=0.9, dt=5e-4), same grid and IC as arms A/B/C. BAND-SETTING (pre-registered before this gate run, from the audited 4h-SCREEN measurement): amplitude bands per the arm-A rule, screening-measured error + margin, applied to arm D's own screening values (screening rms 0.126417*a0, max 0.241645*a0): rms band 0.16 (margin 1.27x), max band 0.30 (margin 1.24x), both >= arm A's margins and > 10^4x the quadrature floor. The B/C bands (0.12/0.22) derived from the P3 two-x-arm-A hypothesis, which covered arms B/C only, and do not apply to arm D (its measured values exceed them; the excess is phase-dominated, measured period +4.8% vs oracle, while the peak-amplitude ratio stays below 1.19). Screening damping_fit_ratio 0.8956 (deficit -10.4%), inside the pre-registered honest band and far from the contrast-growth threshold. Gate run doubles as the determinism cross-check vs the screening run (identical binary, flags, IC; metrics expected bit-identical on the same node; NOT gated). Primary gate metric: a_vol vs |a_ref(tau)| on tau in [0, 25], tau = omega0*t.",
+  "binary": "../../code/wnCH_NS",
+  "build_flags": "-DNY=257 -DNX=64 -DNZ=5 -DLX=3.0 -DLY=5.0 -DLZ=1.0 -DCn=0.05 -Dp_y=0.9 -Ddt=5e-4 -Drho_r=0.8 -Dmu_r=0.1 -DRe=31.62 -Drestart=1",
+  "runtime_input": {
+    "th_s": 90.0,
+    "Bo": 0.20,
+    "t_tot": 11.7,
+    "dt_mp": 0.5,
+    "dt_rms": 0.5,
+    "dt_pln": 0.015,
+    "dt_bin": 2.0,
+    "outdir": "output"
+  },
+  "compile_time": {
+    "rho_r": 0.8,
+    "mu_r": 0.1,
+    "Cn": 0.05,
+    "Re": 31.62,
+    "Fr": 1.0,
+    "dt": 0.0005,
+    "d_im": 1.0,
+    "WE_REF": 1.0,
+    "Rad": 1.0,
+    "restart": 1,
+    "p_y": 0.9,
+    "grid": {
+      "NY": 257,
+      "NX": 64,
+      "NZ": 5
+    },
+    "domain": {
+      "LX": 3.0,
+      "LY": 5.0,
+      "LZ": 1.0
+    }
+  },
+  "design": {
+    "arm": "D",
+    "a0": 0.025,
+    "y0": 2.5,
+    "lambda": 3.0,
+    "light_above": true,
+    "dt_pln": 0.015,
+    "tau_min": 0.0,
+    "tau_max": 25.0,
+    "omega0_expected": 2.31011350885,
+    "reference_curve": "case4_reference_D.txt",
+    "p_y": 0.9,
+    "gate": "armD"
+  },
+  "ic_files": {
+    "ch_s.bin": "ic_py09_cn05_a0.025/ch_s.bin",
+    "ux_s.bin": "ic_py09_cn05_a0.025/ux_s.bin",
+    "uy_s.bin": "ic_py09_cn05_a0.025/uy_s.bin",
+    "uz_s.bin": "ic_py09_cn05_a0.025/uz_s.bin",
+    "ch_s_sha256": "50c0f29a7c37ac95c8cdd7e1c9372e1800a0caa7910369b6336b16daf18008a9"
+  },
+  "oracle": {
+    "a_vol_rms_abs_over_a0": {
+      "max": 0.16
+    },
+    "a_vol_max_abs_over_a0": {
+      "max": 0.30
+    },
+    "a_vol_ic_abs_err_over_a0": {
+      "max": 0.001
+    },
+    "M_int_w_rel_drift_pct_per_10t": {
+      "max": 0.05
+    },
+    "Ifrac_abs_max": {
+      "max": 0.01
+    },
+    "damping_fit_ratio": {
+      "band": [0.80, 1.05]
+    }
+  },
+  "hard_checks": {
+    "exit_code": 0,
+    "files": [
+      "run_info.txt",
+      "ycg.txt",
+      "diag_v_int.txt",
+      "ch.bin",
+      "ux.bin",
+      "uy.bin",
+      "uz.bin"
+    ],
+    "all_finite": true,
+    "ic_checksum_ch_s": true
+  },
+  "reported_not_gated": {
+    "note": "secondary estimators and drifts: contour/crest metrics carry O(dy^2) interpolation bias (~2-3e-2*a0, measured on synthetic); umax is the spurious-current scale (linear theory gives umax ~ omega0*a0 ~ 5.8e-2 as the PHYSICAL velocity here, so umax_max is NOT a spurious-current gate in case 4, unlike cases 1-3)",
+    "a_vol_rms_rel": {},
+    "a_cont_rms_abs_over_a0": {},
+    "a_cont_max_abs_over_a0": {},
+    "crest_rms_abs_over_a0": {},
+    "crest_max_abs_over_a0": {},
+    "umax_max": {},
+    "volume_rel_drift_abs": {},
+    "cg_abs_drift": {}
+  }
+}
