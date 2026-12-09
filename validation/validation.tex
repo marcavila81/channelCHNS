@@ -906,14 +906,21 @@ $Cn$ & Grid & $Cn/dy_{loc}$ & rms/$a_0$ & max/$a_0$ & half-period shift \\
 $0.075$ & $NY 257$, $p_y 0.9$ & $3.63$ & $0.07579$ & $0.14722$ & $+4.18\%$ \\
 $0.05$ & $NY 257$, $p_y 0.9$ (gate config) & $2.42$ & $0.04835$ & $0.08895$ & $+2.22\%$ \\
 $0.025$ & $NY 513$, $p_y 0.9$ & $2.42$ & $0.02522$ & $0.04549$ & $+0.59\%$ \\
+\midrule
+$0.05$ & $NY 257$, $p_y 0.9$ (gate, arm D) & $2.42$ & $0.12642$ & $0.24164$ & $+4.81\%$ \\
+$0.025$ & $NY 513$, $p_y 0.9$ (twin, arm D) & $2.42$ & $0.07947$ & $0.13928$ & $+2.52\%$ \\
+\midrule
 $0.05$ & $NY 257$, $p_y 0$ & $1.63$ & $0.04878$ & (not documented) & $+2.2\%$ \\
 \bottomrule
 \end{tabular}
 \caption{Convergence runs (ungated screening/diagnostic runs; the
-$Cn = 0.025$, $NY = 513$ row is the documentation-only convergence twin).
-The half-period shift column is quoted against the rounded reference
-half-period $3.46$. The last row is the grid-independence pair: $48\%$
+$Cn = 0.025$, $NY = 513$ rows are the documentation-only convergence
+twins, arm A and arm D). The half-period shift column is quoted
+against the rounded reference half-period of each arm's own oracle
+($3.46$ for the arm-A rows, $3.30$ for the arm-D rows). The last row
+is the grid-independence pair: $48\%$
 finer local resolution moved the rms by only $-0.9\%$.}
+\label{tab:case4-conv}
 \end{table}
 
 \begin{table}[t]
@@ -992,7 +999,113 @@ the strong contrast $\mu_r = 0.1$ (arm D) the rms reaches
 $2.6\times$ arm A, but the decomposition shows the excess is phase,
 not envelope: the envelope growth per half-period ($+2.45\%$) is the
 smallest of the four arms, the damping deficit stays in-family, and
-only the period excess doubles.
+only the period excess doubles. The arm-D convergence twin
+(lower block of Table~\ref{tab:case4-conv}) confirms the
+attribution while qualifying its order: halving $Cn$ at
+$\mu_r = 0.1$ contracts every quantity, but measurably more slowly
+than at arm A. The rms and max shrink to $0.63\times$ and
+$0.58\times$ of the gate values (effective exponents $0.67$ and
+$0.80$, against $0.94$ and $0.97$ at arm A); the period excess halves
+rather than quarters ($+4.76\% \to +2.48\%$, $\sim Cn$ instead of
+$\sim Cn^2$); the end-of-window lag halves ($+1.18 \to +0.60$); and
+the damping deficit widens from $-10.4\%$ to $-13.7\%$ (fit ratio
+$0.896 \to 0.863$, still inside the $[0.80, 1.05]$ damping gate).
+The convergence at the strong viscosity contrast is therefore
+mixed-order: the errors still contract toward zero with no
+resolution-coupled growth, so the $O(Cn)$ model-error attribution
+stands, but their contraction at $\mu_r = 0.1$ is slower and less
+clean than the matched-density pattern of arm A.
+A documentation-only $dt$-scan separates the two error families
+(Table~\ref{tab:case4-dtscan} and Figure~\ref{fig:case4-dtscan}): a
+$dt$-halved arm-D gate and twin, a $dt$-quartered arm-D twin, and a
+$dt$-halved arm-A twin, none of which enters any gate. The phase
+axis is $dt$-insensitive across all five runs: the period excess
+moves only from $+4.76\%$ to $+4.72\%$ (arm-D gate), from $+2.48\%$
+to $+2.39\%$ to $+2.45\%$ (arm-D twin under $dt/2$ and $dt/4$), and
+from $+0.68\%$ to $+0.64\%$ (arm-A twin), so the $\sim Cn$ phase
+contraction stands as spatial and $dt$ is not its driver. The
+damping deficit, by contrast, is strongly $dt$-coupled and
+convergent: the fit ratio recovers from $0.896$ to $0.936$ (arm-D
+gate), from $0.863$ to $0.907$ to $0.938$ (arm-D twin), and from
+$0.909$ to $0.934$ (arm-A twin); the arm-D twin deficit returns
+from $-13.7\%$ to $-9.3\%$ to $-6.2\%$, i.e. back inside and then
+beyond the arm-family band. The damping error
+$E = \delta_{\mathrm{ref}} - \delta_{\mathrm{fit}}$ contracts to
+$0.68$ and $0.67$ of its value per $dt$-halving, so a $dt$-floor
+(a non-converging temporal error) is refuted, and the contraction is
+slightly faster than a first-order-plus-floor model predicts (the
+effective order over this range lies between $0.5$ and $1$). The
+$dt$-coupled part is scheme-generic rather than
+contrast-specific: $E$ is nearly arm-independent at matched $dt$
+($0.0329$ in arm A against $0.0326$ in arm D at $5\times10^{-4}$),
+and the $dt$-effect reaches $0.0087$ log-decrement in the
+matched-contrast arm A against $0.0104$ in arm D. The
+arm-independence of the damping deficit is therefore real but
+temporal in origin, and it is the smaller $Cn$-coupled share that
+the viscosity contrast amplifies: under $Cn$-halving at fixed $dt$,
+$E$ grows by $+31\%$ at $\mu_r = 0.1$ against $+3\%$ in arm A. The
+rms responds mildly in arm D ($0.126 \to 0.121$ gate, $0.079 \to
+0.073 \to 0.070$ twin; phase-dominated as before) and strongly in
+arm A ($0.025 \to 0.020$), whose residual is damping-dominated at a
+$+0.6\%$ phase excess. The honest reading of the slower convergence
+at $\mu_r = 0.1$ is therefore a mixture: a dominant, $dt$-coupled,
+scheme-generic temporal damping error that converges with $dt$, plus
+a smaller, viscosity-contrast-amplified $Cn$-coupled share.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l c c c c c c}
+\toprule
+Configuration & $dt$ & Period & End lag & rms/$a_0$ &
+$\delta_{\mathrm{fit}}/\delta_{\mathrm{ref}}$ & Deficit \\
+ & & excess & ($\tau$) & & & \\
+\midrule
+Arm A twin & $5\times10^{-4}$ & $+0.68\%$ & $+0.14$ &
+$0.02522$ & $0.9094$ & $-9.06\%$ \\
+Arm A twin & $2.5\times10^{-4}$ & $+0.64\%$ & $+0.14$ &
+$0.02042$ & $0.9336$ & $-6.64\%$ \\
+\midrule
+Arm D twin & $5\times10^{-4}$ & $+2.48\%$ & $+0.60$ &
+$0.07947$ & $0.8630$ & $-13.70\%$ \\
+Arm D twin & $2.5\times10^{-4}$ & $+2.39\%$ & $+0.59$ &
+$0.07319$ & $0.9068$ & $-9.32\%$ \\
+Arm D twin & $1.25\times10^{-4}$ & $+2.45\%$ & $+0.60$ &
+$0.07003$ & $0.9377$ & $-6.23\%$ \\
+\midrule
+Arm D gate & $5\times10^{-4}$ & $+4.76\%$ & $+1.18$ &
+$0.12642$ & $0.8956$ & $-10.44\%$ \\
+Arm D gate & $2.5\times10^{-4}$ & $+4.72\%$ & $+1.17$ &
+$0.12097$ & $0.9358$ & $-6.42\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Documentation-only $dt$-scan (ungated diagnostic runs; case
+JSONs, ICs, outputs and amplitude series are deliberately NOT in the
+repository, quoted from the campaign logs). The $5\times10^{-4}$ rows
+repeat the certified gate and convergence-twin values. The period
+excess is against each arm's own fitted oracle half-period; the rms
+is the windowed rms of $|a_{\mathrm{vol}}| - |a_{\mathrm{ref}}|$
+over $\tau \in [0, 25]$; the end lag is quoted at the final resolved
+cusp (the arm-A windows close one cusp earlier than the arm-D
+windows). No number from this table enters any gate.}
+\label{tab:case4-dtscan}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_dtscan_envelope.png}
+\caption{Documentation-only $dt$-scan envelopes
+(per-half-period peak amplitudes $a_k/a_0$ against peak $\tau$, log
+scale). Panel (a): the arm-D twin configuration at $dt =
+5\times10^{-4}$, $2.5\times10^{-4}$ and $1.25\times10^{-4}$ with the
+arm-D oracle peak envelope; panel (b): the arm-D gate configuration
+at $dt = 5\times10^{-4}$ and $2.5\times10^{-4}$. Open markers are
+truncation-guard-dropped final peaks; the trace labels carry the
+windowed damping fit ratio. Generated from the campaign amplitude
+series, which is deliberately not in the repository.}
+\label{fig:case4-dtscan}
+\end{figure}
 
 \subsection{Honest notes}
 
@@ -1008,11 +1121,19 @@ its rows were derived at $p_y = 0$. The gate runs at $p_y = 0.9$ logged
 the ACTIVE banner, but at $p_y \ne 0$ the tabulated rows do not carry
 their conservation certificate. Case 4 is unaffected: the walls are
 CH-inert ($c = -1$ to $\sim 10^{-31}$ near both walls, interface
-mid-channel, ledgers indistinguishable in both row states). The 5-point
+mid-channel, ledgers indistinguishable in both row states). The
+$dt$-scan family inherits the same keying: the $dt$-quartered twin
+hits its $(NY, Cn, dt)$ row (ACTIVE banner), while its
+$5\times10^{-4}$ and $dt$-halved siblings and the arm-A twin runs
+fall back to the 3-point rows; the interface observables are
+insensitive to the row state. The 5-point
 table path is scheduled for removal from the solver after this case.
-\item \textbf{Convergence twin is documentation-only.} The
-$Cn = 0.025$, $NY = 513$ run's case JSON, ICs and outputs are deliberately
-NOT in the repository; its numbers above are quoted from the campaign logs.
+\item \textbf{Convergence twins are documentation-only.} The
+$Cn = 0.025$, $NY = 513$ runs (arm A and arm D), and the full
+$dt$-scan diagnostic family (the $dt$-halved arm-D gate and twin,
+the $dt$-quartered arm-D twin, and the $dt$-halved arm-A twin), have
+their case JSONs, ICs, outputs and amplitude series deliberately
+NOT in the repository; their numbers above are quoted from the campaign logs.
 \item \textbf{Extraction transparency.} The extraction quotes only clean
 per-half-period fits: final-segment extrema sitting on the very last
 sample (run or reference table ended before the extremum completed) are
@@ -1048,8 +1169,12 @@ never touches a wall; wetting and dynamic contact-angle physics are cases
 1 and 3.
 \item \textbf{Three-dimensional modes.} The slab is $z$-invariant by
 construction; two-dimensional instabilities of the wave are out of scope.
-\item \textbf{Time accuracy.} One $dt$; the case certifies the decaying
-solution at $dt = 5\times10^{-4}$, not $dt$-independence.
+\item \textbf{Time accuracy.} One $dt$ in the certified configuration;
+the case does not gate on $dt$-independence. A documentation-only
+$dt$-scan (five runs; see the error decomposition above)
+spot-checks it: the phase error is $dt$-insensitive, while the
+damping deficit is largely temporal, scheme-generic and convergent
+(no $dt$-floor); none of these runs enters the gates.
 \item \textbf{Contrast strength and damping gating.} A single density
 contrast ($\rho_r = 0.8$) is certified, with two viscosity contrasts
 ($\mu_r = 0.5$ and $0.1$), each at a single value. The rms and max

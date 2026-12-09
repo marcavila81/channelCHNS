@@ -1,10 +1,15 @@
 # generated synthetic planes (fully reproducible: gen_synthetic_case4.py, ~7 s)
 case4_capwave/synth_run_A/pln_*.bin
 __pycache__/
-# convergence twin: deliberately NOT in the repository (validation.tex honest note)
-case4_capwave/case4_conv_cn025_ny513.json
+# convergence twins: deliberately NOT in the repository (validation.tex honest note)
+case4_capwave/case4_conv_*.json
 case4_capwave/ic_conv_cn025_ny513_a0.025/
+# dt-discrimination runs: documentation-only, same treatment as the convergence twins
+case4_capwave/case4_dtscan_*.json
 # arm-D screening reference figure (determinism twin; gate figures are committed)
 case4_capwave/reference/case4_screen_armD/
+# per-run audit fit figures from the convergence/dt-scan twins (not doc-referenced; cluster copies are the record)
+case4_capwave/reference/case4_conv_armD_cn025_ny513/
+case4_capwave/reference/case4_dtscan_armD_twin_dt1.25e-4/
 # campaign movies, not doc-referenced
 campaign/movies/
