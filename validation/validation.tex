@@ -1289,7 +1289,14 @@ hits its $(NY, Cn, dt)$ row (ACTIVE banner), while its
 $5\times10^{-4}$ and $dt$-halved siblings and the arm-A twin runs
 fall back to the 3-point rows; the interface observables are
 insensitive to the row state. The 5-point
-table path is scheduled for removal from the solver after this case.
+table path has since been removed from the solver, after this case's
+certification; all runs reported here predate the removal and were
+produced with the then-current binaries. The removed table, whose rows
+are grid-locked to the Chebyshev spacing at $p_y = 0$ and therefore not
+reusable at other $p_y$, remains available in the history (annotated
+tag \texttt{wallrows-5pt-final}) as a constants reference; any future
+conservation-consistent wall rows must be generated at runtime for
+arbitrary $p_y$.
 \item \textbf{Convergence twins are documentation-only.} The
 $Cn = 0.025$, $NY = 513$ runs (arm A and arm D), the
 $Cn = 0.0125$, $NY = 1025$ runs (arm A and arm D, the latter with
