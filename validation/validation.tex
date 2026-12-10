@@ -1804,10 +1804,14 @@ footprint $0.175 \to 0.024$ over the r4 extension).
 \subsection{Going deeper: a checklist}
 
 \begin{enumerate}
-\item Check the wall-fix time-step table for the intended
-$(NY, Cn, dt)$ before launching; the entries used here were verified by
+\item The wall-fix time-step table these runs relied on has since been
+removed from the solver (see the case 4 honest notes); current binaries
+always use the 3-point one-sided wall rows, so there is no longer a
+table to check before launching. The entries used here were verified by
 full runs, including $(257, 0.025, 5\times10^{-4})$ for $160$k steps
-with no stability warnings.
+with no stability warnings; re-running these configurations on current
+binaries will exercise the 3-point rows at them, which the recorded
+runs did not.
 \item To halve $Cn$, halve $dy$ with it (keep $dy/Cn$ fixed) on the
 doubled grid; expect about eight times the cells.
 \item Expect a larger early velocity transient ($u_{max}$ about twice
