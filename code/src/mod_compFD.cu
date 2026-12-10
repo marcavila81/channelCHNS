@@ -66,74 +66,13 @@ void init_cfd(double *y_h,double *LH_1,double *RH_1,double *DC1,
   // Register: wall-normal derivative rows. Layout (10 entries):
   //   FD[0..4]: bottom wall row, cols 0..4
   //   FD[5..9]: top    wall row, cols NY-5..NY-1
-  // Default: 3-point one-sided rows embedded in the 10-entry layout
+  // Always: 3-point one-sided rows embedded in the 10-entry layout
   // (FD[3..6]=0 keeps the LU kernels on the algebraically identical
   // old path).
   FD_h[0]=a0; FD_h[1]=b0; FD_h[2]=c0;
   FD_h[3]=0.0; FD_h[4]=0.0;
   FD_h[5]=0.0; FD_h[6]=0.0;
   FD_h[7]=c1; FD_h[8]=b1; FD_h[9]=a1;
-  // Conservation-consistent 5-point wall rows (P2(c) fix, variant B):
-  // exact on {1,y}, drift moments {x^2,x^4,x^6} annihilated (x=y-LY/2).
-  // Full double precision required (rounding-sensitive coefficients).
-  int fd5=0; // set when a 5-point table row is selected
-  if(NY==257 && Cn==0.025 && dt==2.5e-4){          // design grid
-    FD_h[0]=-12992.614011678208; FD_h[1]= 16932.043702145966;
-    FD_h[2]= -4954.263033768142; FD_h[3]=  1148.6030667895907;
-    FD_h[4]=  -133.769723489201;
-    FD_h[5]=   133.769723489201; FD_h[6]= -1148.6030667895907;
-    FD_h[7]=  4954.263033768142; FD_h[8]=-16932.043702145966;
-    FD_h[9]= 12992.614011678208; fd5=1;
-  } else if(NY==129 && Cn==0.05 && dt==5.0e-4){   // coarse ladder grid
-    FD_h[0]=-1069.827036597118;  FD_h[1]=  720.957901681771;
-    FD_h[2]=  557.6655673909419; FD_h[3]= -245.30222347937215;
-    FD_h[4]=   36.50579100377739;
-    FD_h[5]=  -36.50579100377739; FD_h[6]=  245.30222347937215;
-    FD_h[7]= -557.6655673909419; FD_h[8]= -720.957901681771;
-    FD_h[9]=  1069.827036597118; fd5=1;
-  } else if(NY==257 && Cn==0.025 && dt==1.25e-4){ // design grid, dt/2 (P2(c) A2 pilot arm)
-    FD_h[0]=-8523.000718531122;  FD_h[1]= 9747.049425024707;
-    FD_h[2]=-1311.2884576978236; FD_h[3]=   83.66113975453932;
-    FD_h[4]=    3.578611449703942;
-    FD_h[5]=   -3.578611449703942; FD_h[6]= -83.66113975453932;
-    FD_h[7]= 1311.2884576978236;  FD_h[8]=-9747.049425024707;
-    FD_h[9]= 8523.000718531122; fd5=1;
-  } else if(NY==513 && Cn==0.025 && dt==1.25e-4){ // fine ladder grid
-    FD_h[0]=-22312.46724293286;  FD_h[1]= 20134.16565380338;
-    FD_h[2]=  4191.946354789467; FD_h[3]= -2366.416146769059;
-    FD_h[4]=   352.7713811090807;
-    FD_h[5]=  -352.7713811090807; FD_h[6]=  2366.416146769059;
-    FD_h[7]= -4191.946354789467; FD_h[8]=-20134.16565380338;
-    FD_h[9]=  22312.46724293286; fd5=1;
-   } else if(NY==257 && Cn==0.025 && dt==5.0e-4){ // design grid, dt x2 (dt-ladder arm)
-    FD_h[0]=-5209.029506347068;  FD_h[1]= 4426.151375269181;
-    FD_h[2]= 1377.0095416601266; FD_h[3]= -697.7166695596758;
-    FD_h[4]=   103.58525897743746;
-    FD_h[5]=  -103.58525897743746; FD_h[6]= 697.7166695596758;
-    FD_h[7]= -1377.0095416601266; FD_h[8]= -4426.151375269181;
-    FD_h[9]= 5209.029506347068; fd5=1;
-  } else if(NY==257 && Cn==0.05 && dt==5.0e-4){ // Cn 0.05 pair grid (NY-pair arm)
-    FD_h[0]=-3870.0868723013364;  FD_h[1]= 2288.618815782308;
-    FD_h[2]= 2438.604268187426; FD_h[3]= -997.606735957933;
-    FD_h[4]=   140.470524289536;
-    FD_h[5]=  -140.470524289536; FD_h[6]= 997.606735957933;
-    FD_h[7]= -2438.604268187426; FD_h[8]= -2288.618815782308;
-    FD_h[9]= 3870.0868723013364; fd5=1;
-  } else if(NY==257 && Cn==0.025 && dt==5.0e-5){ // a6 static-pair unconfound arm
-    FD_h[0]=-4274.985189762031;  FD_h[1]= 2900.609245208149;
-    FD_h[2]= 2186.4512192555158; FD_h[3]= -951.2705685479278;
-    FD_h[4]=   139.19529384629553;
-    FD_h[5]=  -139.19529384629553; FD_h[6]= 951.2705685479278;
-    FD_h[7]= -2186.4512192555158; FD_h[8]=-2900.609245208149;
-    FD_h[9]=  4274.985189762031; fd5=1;
-  }
-  // Warn if no 5-point table row matches this configuration
-  if(!fd5){
-    fprintf(stderr,"\n WARNING: no conservation-consistent 5-point wall rows"
-      " for this configuration (NY=%d, Cn=%g, dt=%g).\n"
-      " Using the 3-point one-sided fallback: the P2(c) wall-mass fix is"
-      " INACTIVE for this run.\n",(int)NY,(double)Cn,(double)dt);
-  }
   // Verbose
   return;
 }// END INITIALIZE Y GRID................................................../
