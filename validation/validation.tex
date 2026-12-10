@@ -910,14 +910,16 @@ $0.0125$ & $NY 1025$, $p_y 0.9$ & $2.42$ & $0.01861$ & $0.03371$ & $+0.07\%$ \\
 \midrule
 $0.05$ & $NY 257$, $p_y 0.9$ (gate, arm D) & $2.42$ & $0.12642$ & $0.24164$ & $+4.81\%$ \\
 $0.025$ & $NY 513$, $p_y 0.9$ (twin, arm D) & $2.42$ & $0.07947$ & $0.13928$ & $+2.52\%$ \\
+$0.0125$ & $NY 1025$, $p_y 0.9$ (twin, arm D) & $2.42$ & $0.05165$ & $0.08750$ & $+1.44\%$ \\
 \midrule
 $0.05$ & $NY 257$, $p_y 0$ & $1.63$ & $0.04878$ & (not documented) & $+2.2\%$ \\
 \bottomrule
 \end{tabular}
 \caption{Convergence runs (ungated screening/diagnostic runs; the
 $Cn = 0.025$, $NY = 513$ rows are the documentation-only convergence
-twins, arm A and arm D, and the $Cn = 0.0125$, $NY = 1025$ row is the
-fourth fixed-ratio rung). The half-period shift column is quoted
+twins, arm A and arm D, and the $Cn = 0.0125$, $NY = 1025$ rows are
+the fourth fixed-ratio rung (arm A) and its arm-D counterpart). The
+half-period shift column is quoted
 against the rounded reference half-period of each arm's own oracle
 ($3.46$ for the arm-A rows, $3.30$ for the arm-D rows). The last row
 is the grid-independence pair: $48\%$
@@ -1008,17 +1010,21 @@ the strong contrast $\mu_r = 0.1$ (arm D) the rms reaches
 $2.6\times$ arm A, but the decomposition shows the excess is phase,
 not envelope: the envelope growth per half-period ($+2.45\%$) is the
 smallest of the four arms, the damping deficit stays in-family, and
-only the period excess doubles. The arm-D convergence twin
+only the period excess doubles. The arm-D convergence family
 (lower block of Table~\ref{tab:case4-conv}) confirms the
 attribution while qualifying its order: halving $Cn$ at
 $\mu_r = 0.1$ contracts every quantity, but measurably more slowly
 than at arm A. The rms and max shrink to $0.63\times$ and
-$0.58\times$ of the gate values (effective exponents $0.67$ and
-$0.80$, against $0.94$ and $0.97$ at arm A); the period excess halves
-rather than quarters ($+4.76\% \to +2.48\%$, $\sim Cn$ instead of
-$\sim Cn^2$); the end-of-window lag halves ($+1.18 \to +0.60$); and
-the damping deficit widens from $-10.4\%$ to $-13.7\%$ (fit ratio
-$0.896 \to 0.863$, still inside the $[0.80, 1.05]$ damping gate).
+$0.58\times$ of the gate values after one halving (local exponents
+$0.67$ and $0.80$, against $0.94$ and $0.97$ at arm A) and to
+$0.41\times$ and $0.36\times$ after two (local exponents $0.62$ and
+$0.67$); the period excess contracts $+4.76\% \to +2.48\% \to
++1.39\%$ (local exponents $0.94 \to 0.83$; three-point guide
+$67\,Cn^{0.89}$, still near $\sim Cn$ instead of $\sim Cn^2$); the
+end-of-window lag contracts $+1.18 \to +0.60 \to +0.33$; and the
+damping deficit widens from $-10.4\%$ to $-13.7\%$ and then eases
+to $-12.6\%$ (fit ratios $0.896 \to 0.863 \to 0.874$, all still
+inside the $[0.80, 1.05]$ damping gate).
 The convergence at the strong viscosity contrast is therefore
 mixed-order: the errors still contract toward zero with no
 resolution-coupled growth, so the $O(Cn)$ model-error attribution
@@ -1079,16 +1085,22 @@ contrast-specific: $E$ is nearly arm-independent at matched $dt$
 and over the same two halvings the $dt$-effect reaches $0.0150$
 log-decrement in the
 matched-contrast arm A against $0.0178$ in arm D. The
-arm-independence of the damping deficit is therefore real but
+arm-independence of the damping deficit at the certified $Cn$ is
+therefore real but
 temporal in origin, and it is the smaller $Cn$-coupled share that
 the viscosity contrast amplifies: under $Cn$-halving at fixed $dt$,
-$E$ grows by $+31\%$ at $\mu_r = 0.1$, while in arm A the $Cn$-ladder
+$E$ at $\mu_r = 0.1$ grows non-monotonically ($0.0248 \to 0.0326
+\to 0.0300$), and the contrast difference $\Delta = E_{\mathrm{D}}
+- E_{\mathrm{A}}$ changes sign at the finest rung ($-0.0071 \to
+-0.0003 \to +0.0016$, i.e. arm D crosses above arm A at $Cn =
+0.0125$), while in arm A the $Cn$-ladder
 is flat only to $\pm 0.005$ and weakly non-monotone ($0.0319 \to
 0.0329 \to 0.0285$ at $Cn = 0.05$, $0.025$, $0.0125$;
 Figure~\ref{fig:case4-cncv}b). The
 rms responds mildly in arm D ($0.126 \to 0.121 \to 0.118$ gate,
 $0.079 \to
-0.073 \to 0.070 \to 0.067$ twin; phase-dominated as before) and
+0.073 \to 0.070 \to 0.067$ twin, continuing to $0.052$ at $Cn =
+0.0125$; phase-dominated as before) and
 strongly in
 arm A ($0.025 \to 0.020 \to 0.017$), whose residual is
 damping-dominated at a
@@ -1097,6 +1109,36 @@ at $\mu_r = 0.1$ is therefore a mixture: a dominant, $dt$-coupled,
 scheme-generic temporal damping error that converges with $dt$ with
 no measurable floor, plus
 a smaller, viscosity-contrast-amplified $Cn$-coupled share.
+
+A long-time extension of the arm-A $Cn = 0.0125$ rung to $t = 80$
+($1.6\times10^{5}$ steps at the production $dt$) checks the
+production-safety reading of the window metrics
+(Figure~\ref{fig:case4-long80}). The extension is bit-anchored to
+the production run: its first $781$ amplitude rows are
+byte-identical and all twelve window metrics reproduce bit-exactly.
+The wave decays as the window fit projects: the peak envelope
+tracks the window-fit guide
+$\exp[-(\delta_{\mathrm{fit}}/hp)\,\tau]$ within $\sim 5\%$ over
+the first two amplitude decades (to $\tau \approx 48$) and within
+$\sim 15\%$ to $\tau \approx 62$, after which the residual
+oscillation settles through $10^{-4}$ onto a slowly decaying floor
+near $5\times10^{-5}$; the zero-crossing spacing stays regular
+($3.0$--$4.0$ in $\tau$) to $\tau \approx 75$ and turns
+noise-scattered beyond, with crossings extending to
+$\tau \approx 90$. The interface bookkeeping confirms that the
+$Cn = 0.0125$ Ifrac level of the fixed-ratio family is an
+IC-relaxation transient, not a growing error: the run maximum
+$1.33\times10^{-2}$ is reached inside the bit-identical segment
+near $t = 1.5$ and relaxes to a slowly decaying
+$2$--$5\times10^{-4}$ tail with no secular growth over the
+remaining $68\,t$; the mass-ledger rate over $[40, 80]$ is flat
+($-3.4\times10^{-5}\,\%/10t$, relative $-3.4\times10^{-7}$, zero
+full-run rate); the volume and centroid ledgers are bit-identical
+to the production run; the concentration stays inside
+$[-1.00000823, 1.00000799]$ with no supersaturation, unlike the
+contact-line ledger growth of the detachment case
+(Appendix~\ref{app:campaign}); and the velocity maximum decays to
+$2.7$--$3.2\times10^{-6}$. No number from this run enters any gate.
 
 \begin{table}[t]
 \centering
@@ -1189,16 +1231,42 @@ $Cn/dy_{loc} = 2.42$. Panel (a): fitted period excess against $Cn$
 (log-log) for the arm-A family (filled circles: the three
 fixed-ratio rungs $Cn = 0.05$, $0.025$, $0.0125$) with a slope-two
 guide fitted in log space (dashed, prefactor as labelled), the
-two-point arm-D family (filled squares, guide as labelled), the
+three-point arm-D family (filled squares, free-slope guide as
+labelled), the
 off-family mixed-resolution run at $Cn/dy_{loc} = 3.63$ (open
 square), and the same-$Cn$ $dt$-scan spread (vertical bars: the
 total spread of the period excess across all $dt$ values at that
 $Cn$). Panel (b): the damping error $E$ against $Cn$ at matched
 $dt = 5\times10^{-4}$: the arm-A ladder is flat only to
 $\pm 0.005$ (dotted envelope) and weakly non-monotone, while the
-arm-D share grows by $+31\%$ under $Cn$-halving. None of these
+arm-D share is non-monotone and crosses above the arm-A ladder at
+the finest rung. None of these
 runs enters any gate.}
 \label{fig:case4-cncv}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_long80_decay.pdf}
+\caption{Documentation-only long-time extension of the arm-A
+$Cn = 0.0125$ rung to $t = 80$ ($1.6\times10^{5}$ steps at the
+production $dt$), bit-anchored to the production run (window
+metrics bit-identical). Panel (a): the decimated amplitude trace
+$|a_{\mathrm{vol}}|/a_0$ against $\tau$ (log scale) with the
+per-half-period clean peaks of the frozen fit pipeline, the
+window-fit decay guide
+$\exp[-(\delta_{\mathrm{fit}}/hp)\,\tau]$, the frozen-fit window
+end $\tau = 25$, and the diagnostic noise floor (median level over
+$\tau \ge 100$); the $\tau = 0$ sample is the initial condition,
+not a wave extremum. Panel (b): the interface bookkeeping
+Ifrac${}-1$ against $t$ (log scale): the IC-relaxation transient
+peaks at $1.33\times10^{-2}$ near $t = 1.5$ inside the
+bit-identical segment, the production run end $t = 11.7$ is
+marked, and the shaded band is the flat mass-ledger window
+$[40, 80]$. Generated from the campaign run directory, which is
+deliberately not in the repository; no number from this figure
+enters any gate.}
+\label{fig:case4-long80}
 \end{figure}
 
 \subsection{Honest notes}
@@ -1224,7 +1292,8 @@ insensitive to the row state. The 5-point
 table path is scheduled for removal from the solver after this case.
 \item \textbf{Convergence twins are documentation-only.} The
 $Cn = 0.025$, $NY = 513$ runs (arm A and arm D), the
-$Cn = 0.0125$, $NY = 1025$ rung, and the full
+$Cn = 0.0125$, $NY = 1025$ runs (arm A and arm D, the latter with
+its long-time extension to $t = 80$), and the full
 $dt$-scan diagnostic family (the $dt$-halved and $dt$-quartered
 arm-D gate, the $dt$-halved, $dt$-quartered and $dt$-eighthed
 arm-D twin, and the $dt$-halved and $dt$-quartered arm-A twin), have
@@ -1236,7 +1305,23 @@ collisions (the plane dump interval outgrows the two-decimal
 filename precision at that $dt$), so its campaign fit used a
 scratch analyzer with filename-reconstructed plane times; the
 frozen pipeline reproduces that fit verbatim, and the provenance
-is disclosed here.
+is disclosed here. The long-time extension adds six further
+filename-rounding collisions of a different, cumulative mechanism
+(plane-index rounding accumulating in the two-decimal filename
+field, first near $t \approx 19.7$, distinct from the
+$dt$-eighthed cadence collisions above); its campaign analysis
+therefore used the pre-registered scratch analyzer, the frozen
+pipeline reproduces its window metrics verbatim, and its campaign
+metrics note mislabels the mechanism with stale template text (the
+run is at the production $dt = 5\times10^{-4}$). The arm-D
+$Cn = 0.0125$ rung also exposed an edge case of the frozen
+pipeline's final-sample truncation guard: its ninth clean peak
+($\tau \approx 26.7$) lies beyond the fit window but off the final
+sample, so the guard keeps it and the frozen fit returns
+$\delta = 0.20884$ against the stock analyzer's authoritative
+$0.20801$; cutting the amplitude series to the window
+($\tau \le 25$) restores bit-exact agreement, and the stock value
+is the one quoted.
 \item \textbf{Extraction transparency.} The extraction quotes only clean
 per-half-period fits: final-segment extrema sitting on the very last
 sample (run or reference table ended before the extremum completed) are
@@ -1262,7 +1347,15 @@ $10^{-2}$ level at the finest rung; these rungs are ungated
 diagnostics, and the mass ledger stays small throughout
 ($9.2\times10^{-4}\,\%/10t$ at the finest rung), so the growing
 Ifrac is the diffuse-interface bookkeeping discussed in the
-appendix (the long80 discussion), not a mass loss.
+appendix (the long80 discussion), not a mass loss. The long-time
+extension shows directly that this Ifrac level is an
+IC-relaxation transient: its maximum $1.33\times10^{-2}$ sits
+inside the bit-identical production segment (near $t = 1.5$), the
+tail decays slowly through $2$--$5\times10^{-4}$ with no secular
+growth over $68\,t$, the mass-ledger window rate is flat, and the
+concentration bounds show no supersaturation (unlike the
+contact-line ledger growth of the detachment case,
+Appendix~\ref{app:campaign}).
 \end{itemize}
 
 \subsection{What the case does not test}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Documentation-only convergence figures for validation.tex (case 4), doc round 3.
+"""Documentation-only convergence figures for validation.tex (case 4), doc rounds 3-4.
 
 Produces two vector-PDF figures:
   case4_damping_dt_convergence.pdf
@@ -9,20 +9,26 @@ Produces two vector-PDF figures:
           oracle, with the damping-fit gate band.
   case4_phase_cn_convergence.pdf
       (a) period excess vs Cn, log-log: the fixed-ratio arm-A family with a
-          slope-2 guide, the arm-D family, the off-ratio mixed-resolution
-          point, and same-Cn dt-scan repeats (dt-insensitivity);
+          slope-2 guide, the arm-D family (three rungs, free-slope guide),
+          the off-ratio mixed-resolution point, and same-Cn dt-scan repeats
+          (dt-insensitivity);
       (b) damping error E vs Cn at matched dt: the weakly non-monotone
-          arm-A ladder (Cn-flat to +/-0.005) against the growing arm-D share.
+          arm-A ladder (Cn-flat to +/-0.005) against the non-monotone
+          arm-D share (which crosses above arm A at the finest rung).
 
 Pure standard library: the PDF is written directly (no numpy/matplotlib),
 so the figures regenerate anywhere.  The Greek delta is drawn with the
 standard Symbol font (character 'd'), so no font embedding is needed.
 
-Data provenance (all re-verified 2026-12-10): every E and fit ratio below
+Data provenance (all re-verified 2026-12-10/11): every E and fit ratio below
 is quoted from the campaign metrics.json files synced in out_s54/ (fields
 damping_delta_fit, damping_delta_fit_ref, damping_fit_ratio), and every
 period excess from the frozen fit pipeline (out_s54/vib_tmp/run_fit.sh),
-which reproduces the batch fits bit-exactly.  The same numbers are quoted
+which reproduces the batch fits bit-exactly.  The arm-D Cn = 0.0125 rung
+(run F) is quoted from the campaign stock analyzer; the frozen pipeline
+reproduces its delta_fit bit-exactly once the amplitude series is cut to
+the window (tau <= 25, the truncation-guard workaround recorded in the
+honest notes).  The same numbers are quoted
 in the tables of validation.tex; none of these runs enters any gate, and
 the underlying run outputs and amplitude series are deliberately NOT in
 the repository.
@@ -69,6 +75,7 @@ EXC = {
     ("D", 0.025, 2.5e-4): 2.385850,
     ("D", 0.025, 1.25e-4): 2.447997,
     ("D", 0.025, 6.25e-5): 2.587604,
+    ("D", 0.0125, 5.0e-4): 1.393030,   # run F, arm-D Cn/4 rung (stock analyzer)
     ("A", 0.075, 5.0e-4): 4.265497,   # mixed-resolution screen run
 }
 
@@ -79,9 +86,10 @@ CN_FLAT_HALF = 0.005   # arm-A Cn-flatness envelope at matched dt
 E_A_CN = [(0.05, DREF_A - 0.33102639804915795),
           (0.025, DREF_A - 0.3300599308),
           (0.0125, DREF_A - 0.3344387936667142)]
-# arm-D E(Cn) at matched dt 5e-4 (gate at Cn 0.05, twin at Cn 0.025)
+# arm-D E(Cn) at matched dt 5e-4 (gate at Cn 0.05, twin at 0.025, run F at 0.0125)
 E_D_CN = [(0.05, DREF_D - 0.21321684812495853),
-          (0.025, DREF_D - 0.20545007804222043)]
+          (0.025, DREF_D - 0.20545007804222043),
+          (0.0125, DREF_D - 0.20801225498303927)]
 
 BLUE = (0.122, 0.467, 0.706)     # arm-D twin
 ORANGE = (1.0, 0.498, 0.055)     # arm-D gate
@@ -562,7 +570,8 @@ def fig_phase(out_path):
     ax1.guide(lambda x: bA * x ** 2, GREEN)
 
     famD = [(0.05, EXC[("D", 0.05, 5.0e-4)]),
-            (0.025, EXC[("D", 0.025, 5.0e-4)])]
+            (0.025, EXC[("D", 0.025, 5.0e-4)]),
+            (0.0125, EXC[("D", 0.0125, 5.0e-4)])]
     ax1.series(famD, BLUE, "s")
     qD, bD = lsq_log([c for c, _ in famD], [e for _, e in famD])
     ax1.guide(lambda x: bD * x ** qD, BLUE)
@@ -588,12 +597,12 @@ def fig_phase(out_path):
     pdf.text(ax1.mx(0.060) + 12, ax1.my(bA * 0.060 ** 2) - 9,
              [Tx("%.0f " % bA, 8), It("Cn", 8), Sup("2", 8)], "l")
     xg = 0.031
-    pdf.text(ax1.mx(xg) + 6, ax1.my(bD * xg ** qD) + 4,
-             [Tx("%.0f " % bD, 8), It("Cn", 8), Sup("%.2f" % qD, 8)], "l")
+    pdf.text(240.0, 270.0,
+             [Tx("%.0f " % bD, 8), It("Cn", 8), Sup("%.2f" % qD, 8)], "r")
 
     entries = [([Tx("arm A (fixed-ratio family)")], GREEN, "o", True),
                ([Tx("arm D (fixed-ratio family)")], BLUE, "s", True),
-               ([Tx("mixed-resolution run, off family)")], GRAY, "S", False),
+               ([Tx("mixed-resolution run, off family")], GRAY, "S", False),
                ([Tx("same-Cn dt-scan spread")], (0.35, 0.35, 0.35),
                 "bar", True)]
     pdf.legend(384, 150, entries, align="r")
@@ -608,8 +617,9 @@ def fig_phase(out_path):
     pdf.text(ax2.box[2] - 4, ax2.my(meanA + CN_FLAT_HALF) + 4,
              [Tx("arm A: Cn-flat to \u00b10.005, weakly non-monotone", 7.5)],
              "r")
-    pdf.text(ax2.mx(0.025) + 10, ax2.my(0.0326) - 21,
-             [Tx("arm D: +31% under Cn-halving", 7.5)], "l")
+    pdf.text(ax2.box[0] + 4, ax2.my(0.0228),
+             [Tx("arm D: non-monotone, crosses above arm A at Cn 0.0125", 7.5)],
+             "l")
 
     pdf.text(222, 316, [Bd("(a) period excess vs ", 10.5), It("Cn", 10.5),
                         Tx(" (log-log)", 10.5)], "c")
