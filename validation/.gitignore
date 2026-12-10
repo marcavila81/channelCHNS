@@ -4,6 +4,9 @@ __pycache__/
 # convergence twins: deliberately NOT in the repository (validation.tex honest note)
 case4_capwave/case4_conv_*.json
 case4_capwave/ic_conv_cn025_ny513_a0.025/
+# Cn/4 convergence rung (run E): same documentation-only treatment
+case4_capwave/ic_conv_cn0125_ny1025_a0.025/
+case4_capwave/reference/case4_conv_cn0125_ny1025/
 # dt-discrimination runs: documentation-only, same treatment as the convergence twins
 case4_capwave/case4_dtscan_*.json
 # arm-D screening reference figure (determinism twin; gate figures are committed)
