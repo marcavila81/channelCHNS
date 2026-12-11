@@ -613,7 +613,9 @@ static void wrapdiag(float* A,float* B,float* C,float* D,float* E,float* F,vfiel
   CHECK_CUDART(cudaMemcpy(cmind,&cmin_init,sizeof(float),cudaMemcpyHostToDevice));
   wdiag_k<<<grid,block>>>(A,B,C,D,E,F,wexL,wexG,wbandB,wbandT,(float*)u_p.x,(float*)u_p.y,(float*)u_p.z,(float*)c_p,y,cmaxd,cmind);
   cublasHandle_t h=getCublasHandle();
-  int N=NY*NXP*2*NZP, imax=0; float amax=0.0f, I1=0.0f, I0=0.0f, Mplus=0.0f, Mplus_w=0.0f, Mplus_wi=0.0f;
+  const size_t Nfull=(size_t)NY*NXP*2*NZP;
+  if(Nfull>(size_t)2147483647){fprintf(stderr,"\n ERROR: diag reduction count %zu exceeds int32 cublas API limit -- aborting\n",Nfull); exit(1);}
+  int N=(int)Nfull, imax=0; float amax=0.0f, I1=0.0f, I0=0.0f, Mplus=0.0f, Mplus_w=0.0f, Mplus_wi=0.0f;
   cublasCheck(cublasIsamax(h,N,A,1,&imax),"Isamax");
   CHECK_CUDART(cudaMemcpy(&amax,A+(imax-1),sizeof(float),cudaMemcpyDeviceToHost));
   if(!(amax>=0.0f) || isnan(amax)){
@@ -826,8 +828,8 @@ void nonlinear(vfield u,float2*c,float2*ux,vfield rhs,float2*rhc,float2 *rux
 
 
 // KERNEL TO FILL THE ONES VECTOR FOR SIGNED SDOT REDUCTIONS................/
-static __global__ void wsetones_k(float *o,int n){
-  int i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n){o[i]=1.0f;} return;
+static __global__ void wsetones_k(float *o,size_t n){
+  size_t i=blockIdx.x*blockDim.x+threadIdx.x; if(i<n){o[i]=1.0f;} return;
 }// END KERNEL TO SET ONES................................................../
 
 // SET NONLINEAR........................................................./
@@ -874,7 +876,7 @@ void setNonlinear(double *y_h){
   size_pad=4*NX*NZ*sizeof(float2);
   CHECK_CUDART(cudaMalloc(&auxBC,size_pad));
   // Dedicated scratch for the M_int mass diagnostic: (c+1) per physical cell
-  size_pad=NY*NXP*2*NZP*sizeof(float);
+  size_pad=(size_t)NY*NXP*2*NZP*sizeof(float);
   CHECK_CUDART(cudaMalloc(&wint,size_pad));
   CHECK_CUDART(cudaMalloc(&wintw,size_pad));
   CHECK_CUDART(cudaMalloc(&wband,size_pad));
@@ -885,8 +887,8 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&wbandT,size_pad));
   CHECK_CUDART(cudaMalloc(&cmaxd,sizeof(float)));
   CHECK_CUDART(cudaMalloc(&cmind,sizeof(float)));
-  {int N=NY*NXP*2*NZP; dim3 b; b.x=block_size; dim3 g; g.x=(N+b.x-1)/b.x; g.y=1; g.z=1;
-   wsetones_k<<<g,b>>>(wones,N);}
+  {const size_t Nw=(size_t)NY*NXP*2*NZP; dim3 b; b.x=block_size; dim3 g; g.x=(unsigned int)((Nw+b.x-1)/b.x); g.y=1; g.z=1;
+   wsetones_k<<<g,b>>>(wones,Nw);}
   return;
 }// END SETTER.........................................................../
 

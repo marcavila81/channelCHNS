@@ -101,8 +101,10 @@ void main_ZZ(vfield u,float2 *p,float2 *g){
 void wrt_ycg(float2 *ycg,float2 *bbl,float *flag,float th_s,float Bo){
    float S_ycg,S_Vl;
    // Sum up the position
-   cublasCheck(cublasSasum(cublasHandle,NY*NXP*2*NZP,(float*)ycg,1,&S_ycg),"Tr");
-   cublasCheck(cublasSasum(cublasHandle,NY*NXP*2*NZP,(float*)bbl,1,&S_Vl),"Tr");
+   const size_t Ntr=(size_t)NY*NXP*2*NZP;
+   if(Ntr>(size_t)2147483647){fprintf(stderr,"\n ERROR: ycg reduction count %zu exceeds int32 cublas API limit -- aborting\n",Ntr); exit(1);}
+   cublasCheck(cublasSasum(cublasHandle,(int)Ntr,(float*)ycg,1,&S_ycg),"Tr");
+   cublasCheck(cublasSasum(cublasHandle,(int)Ntr,(float*)bbl,1,&S_Vl),"Tr");
    // Normalize the two values
    // wycg_k now accumulates dy-weighted sums: S_Vl = sum(bbl*dy_i),
    // S_ycg = sum(y*bbl*dy_i). Volume = S_Vl * dx*dz with dx=LX/NXP,
