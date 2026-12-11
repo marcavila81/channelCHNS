@@ -92,7 +92,6 @@ void initField(vfield u){
     rBufferBinary((float*)u.x,"ux_s.bin",sizeof(float2),NY*NX*NZ);
     rBufferBinary((float*)u.y,"uy_s.bin",sizeof(float2),NY*NX*NZ);
     rBufferBinary((float*)u.z,"uz_s.bin",sizeof(float2),NY*NX*NZ);}
-   // Usually u initialize with the optimum perturbation
    else{ printf("Preparing initial condition\n");
    // Auxiliary variables
     float2 uni; uni.x=0.0; uni.y=0.0;
@@ -102,8 +101,6 @@ void initField(vfield u){
    dim3 block,grid; block.x=block_size; grid.x=(NY+block.x-1)/block.x;
    // Kernel
    initux_k<<<grid,block>>>(u.x,y);
-   // Add perturbation and noise
-   add_pert(u,y);
    }
    // Return
    return;

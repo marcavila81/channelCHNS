@@ -290,35 +290,9 @@ static __global__ void wpln_k(float *c_pln,float *cch){
 }// END KERNEL TO COPY FROM THE 3D FIELD TO THE 2D PLANE................../
 
 
-// KERNEL TO ADD THE NOISE................................................/
-static __global__ void add_pert_k(float* uKx,float* uKy,
-		                          float* uKz,float *rv,double *yK){
-  // Indexes of thread
-  int k=blockIdx.x*blockDim.x+threadIdx.x;
-  int i=blockIdx.y*blockDim.y+threadIdx.y;
-  // Index of interest
-  int ix=k/(2*NZP), l=k%(2*NZP), h=i*(2*NXP*NZP)+k;
-  // STOPPER AND INDEX
-  if(l>=2*NZP-2 || ix>=NXP || i>=NY){return;}
-  // Initialize the auxiliary variables
-  float ran, y=float(yK[i]), z, x, ux, fy, hy, kz, gz; 
-  // Read the position
-  x=(float(ix)/float(NXP))*LX;  z=PI2*float(l)/float(2*NZP-2);
-  // Exponential function in streamwise direction
-  ux=sin(0.5*PI2*x/float(LX));  ux=ux*ux;     ux=exp(-10.0*ux);
-  // Cross-Section Localization functions
-  fy=(1.0-y*y)*(1.0-y*y);    hy=-4.0*y*(1.0-y*y);
-  kz=cos(z);                 gz=(PI2/LZ)*sin(z);
-  // Additive noise ux
-  ran=rv[3*h]*eps;       uKx[h]+=ran;
-  // Additive noise uy
-  ran=rv[3*h+1]*eps;     uKy[h]+=ran + A_P*fy*gz*ux;
-  // Additive noise uz
-  ran=rv[3*h+2]*eps;     uKz[h]+=ran + A_P*hy*kz*ux;
-}// END KERNEL TO ADD THE NOISE........................................../
 
 
-// KERNEL TO ADD THE NOISE................................................/
+// KERNEL TO INITIALIZE THE CH FIELD (SPHERICAL CAP)..................../
 static __global__ void add_drop_k(float* chK,double *yK,float th_s){
   // Indexes of thread
   int k=blockIdx.x*blockDim.x+threadIdx.x;
@@ -342,7 +316,7 @@ static __global__ void add_drop_k(float* chK,double *yK,float th_s){
   cc=sqrtf(cc);  cc=(Rd-cc)/(sqrtf(2.0)*float(Cn)); 
   // Register to vector
   chK[h]=tanh(cc);   return;
-}// END KERNEL TO ADD THE NOISE........................................../
+}// END KERNEL TO INITIALIZE THE CH FIELD (SPHERICAL CAP)..............//
 
 
 
@@ -979,38 +953,6 @@ void padBackwardBC(float2 *u,float2 *pad){
 
 
 
-// FUNCTION TO INTRODUCE THE NOISE........................................./
-void add_pert(vfield u,double *y){
-  // Initialize the noise
-  float *rv_h=(float *)malloc(3*NY*2*NXP*NZP*sizeof(float)); float* rv;
-  // Initialize seed
-  srand(time(NULL));
-  // Write to vector a random number from 0 to 1 
- for(int i=0;i<3*NY*2*NXP*NZP;i++){rv_h[i]=(float)rand()/RAND_MAX*2.0-1.0;}
-  // Allocate and copy in GPU 
-  CHECK_CUDART(cudaMalloc(&rv,3*NY*2*NXP*NZP*sizeof(float)));
-  CHECK_CUDART(cudaMemcpy(rv,rv_h,3*NY*2*NXP*NZP*sizeof(float),cudaMemcpyHostToDevice));
-  // Pad forward the velocity
-  padForward(u_p.x,u.x); padForward(u_p.y,u.y);  
-  padForward(u_p.z,u.z); 
-  // fftBackward of u
-  fftBackward(u_p.x);    fftBackward(u_p.y);     
-  fftBackward(u_p.z);    
-  // Grid dimension
-  dim3 block,grid; block.x=block_size;
-  grid.x=(2*NXP*NZP+block.x-1)/block.x; grid.y=NY;
-  // Call kernel
-  add_pert_k<<<grid,block>>>((float*)u_p.x,(float*)u_p.y,
-		             (float*)u_p.z,rv,y);
-  // fftForward of the velocity and T
-  fftForward(u_p.x);      fftForward(u_p.y);      
-  fftForward(u_p.z);      
-  // Pad Backward the velocity and T
-  padBackward(u.x,u_p.x); padBackward(u.y,u_p.y); 
-  padBackward(u.z,u_p.z);  
-  cudaFree(rv); free(rv_h);
-  return;
-}// END FUNCTION TO INTRODUCE THE NOISE..................................../
 
 // INIT CH FIELD.........................................................../
 void initCh(float2 *ch, double *y_h,float th_s){

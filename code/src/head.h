@@ -45,8 +45,6 @@
 #define Rad  1.0            // drop radius in code units: lengths are dimensionless
                            // with the initial drop volume-radius, keep Rad = 1
 #endif
-#define A_P  0.0            // magnitude of the streamwise perturbation
-#define eps  0.0            // magnitude of the random perturbation
 /*++++++++++++++++++++++++++++ FLOW PARAMETERS ++++++++++++++++++++++++*/
 #ifndef Cn
 #define Cn   0.025           // Cahn number
@@ -240,7 +238,6 @@ void NonDestroy(void);
 void padForward(float2 *pad,float2 *u);
 void padBackward(float2 *u,float2 *pad);
 void padBackwardBC(float2 *u,float2 *pad);
-void add_pert(vfield u,double *y);
 void add_drop(float2* ch,double *y);
 void init_nonlinear(vfield rhs,float2 *rhc,float2 *rux,vfield u,float2 *c,
      float2 *ux,float* flag,float2 *th_BC,float2 *ch_BC,vfield ub,float Bo,float We,float th_s);
