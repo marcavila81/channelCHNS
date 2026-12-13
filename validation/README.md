@@ -12,10 +12,19 @@ Shared harness at the root, one directory per validation case:
     gen_ic.py                        YL initial-condition generator (case2): writes the
                                      restart files ch_s.bin/ux_s.bin/uy_s.bin/uz_s.bin in the
                                      code's packed spectral layout + member profile
-    validation.tex / validation.pdf  physics documentation of all cases (one document)
+    validation.tex / validation.pdf  oracle/gate documentation: per case the
+                                     reference solution, the gates, what each
+                                     case certifies and does not, plus the
+                                     regression oracle suite (Section 7)
+    convergence.tex                 companion document (compile alongside
+                                     validation.tex): the convergence and
+                                     long-time evidence behind the gates
+                                     (ladders, dt threshold, dt-scan,
+                                     long-time runs, contrast scan).
+                                     Observations, not gates.
     campaign/                        committed figures of the extended-campaign
-                                     appendix (validation.tex; long80, arm B, arm A;
-                                     observations, not gates)
+                                     runs (long80, arm B, arm A; used by
+                                     convergence.tex; observations, not gates)
     case1_static_cap/                case 1: static sessile drop at Bo = 0
         case1_static_cap_th50_Bo0.json   full validation case (oracle + reference metrics)
         sanity_th50_Bo0_coarse.json      fast smoke test (coarse grid, larger Cn, short run)
@@ -25,10 +34,14 @@ Shared harness at the root, one directory per validation case:
         case2_yl_equilibrium_fast.json   case definition (oracle + reference metrics)
         ic/                              committed case2 IC inputs (checksum-pinned)
         reference/                       committed reference outputs of case2
+    case3_detachment_rise/           case 3: buoyant detachment from the wall
+    case4_capwave/                   case 4: decaying capillary wave, four arms
+                                         (matched/density/viscosity contrast),
+                                         Prosperetti oracle + per-arm references
 
 Each case JSON stores its paths relative to its own directory (the binary
 is `../../code/wnCH_NS`), so the harness works unchanged from the new
-layout. Planned: `case3_detachment_rise/`, same shape.
+layout.
 
 ## Validation case 1 (full)
 
@@ -100,10 +113,23 @@ indicator-based volume/cg/Ifrac-slope metrics are reported but not gated
 
 ## Documentation
 
-`validation.tex` (compiled to `validation.pdf`) documents the physics of
-all cases in one document: the reference solution each case uses as an
-oracle, what each case certifies and, equally important, what it does not.
-Reference values are deliberately not reproduced there; they live in each
-case's `reference/` directory, tied to the code version stamped in its
-`run_info.txt`. After any change to `validation.tex`, recompile with two
-pdflatex passes and commit the refreshed PDF together with the .tex change.
+Two documents, compiled together from this directory:
+
+- `validation.tex` (compiled to `validation.pdf`) is the certification
+  document: the reference solution each case uses as an oracle, the gate
+  tables, what each case certifies and, equally important, what it does
+  not, plus the three-leg regression oracle suite for fast checks during
+  solver work (O1 build sanity, O2 the case-2 gate, O3 the case-4
+  contrast leg, and an optional determinism certificate;
+  see its Section 7).
+- `convergence.tex` is the research companion: the convergence and
+  long-time evidence behind the gates (case ladders, the case-2 dt
+  threshold, the case-4 dt-scan and long-time extension, the
+  density/viscosity-contrast stability scan). Everything there is an
+  observation, not a gate.
+
+Reference values are deliberately not reproduced in either document;
+they live in each case's `reference/` directory, tied to the code
+version stamped in its `run_info.txt`. After any change to either
+document, recompile with two pdflatex passes and commit the refreshed
+PDF(s) together with the .tex change.
