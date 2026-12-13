@@ -37,6 +37,10 @@ YL member machinery is imported from p2c_meter/compare_YL_v5.py.
 import argparse, hashlib, json, math, os, struct, sys
 
 import numpy as np
+# numpy 2.x removed np.trapz (renamed np.trapezoid); restore the alias (same
+# shim as analysis.py).
+if not hasattr(np, "trapz"):
+    np.trapz = np.trapezoid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

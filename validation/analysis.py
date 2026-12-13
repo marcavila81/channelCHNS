@@ -16,6 +16,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
+# numpy 2.x removed np.trapz (renamed np.trapezoid); restore the alias so the
+# harness runs on both numpy generations (bit at the cluster's python 3.14
+# numpy 2.x, and the older local numpy). Remove when numpy>=2 is pinned.
+if not hasattr(np, "trapz"):
+    np.trapz = np.trapezoid
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

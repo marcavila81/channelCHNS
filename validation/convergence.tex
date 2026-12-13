@@ -1,0 +1,1315 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\todo}[1]{\textbf{[TODO: #1]}}
+
+\title{Convergence and long-time behavior of channelCHNS\\
+\large companion to \texttt{validation.tex}}
+\author{Marc \`{A}vila \\ \small prepared with the assistance of Vibe (Mistral AI)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Purpose and scope}
+
+This document is the research companion to \texttt{validation.tex}. The
+validation document defines the cases, their oracles and their gates; it
+certifies what the code must reproduce. This companion records what the
+extended campaign found beyond the gates: convergence behavior of the
+case observables under refinement, long-time histories, thresholds, and
+the honest limits of the measured behavior. Everything here is an
+\emph{observation}, not a gate: no result in this document enters the
+oracle of any case, and nothing here affects what a new user must
+reproduce to verify an installation.
+
+Reference values follow the suite convention: the numbers below are the
+measurements of the campaign runs, stamped with the code version they
+were produced at; the committed per-case references live in each case's
+\texttt{reference/} directory.
+
+\subsection{Runs of record and determinism}
+
+All campaign runs in this document were produced on the cluster
+(zarm-b200). Each run or run family is pinned to the code version it
+was produced at, listed with the run (the extended-campaign and
+volume-ladder runs predate the heads below); the head of record is
+\texttt{dd201ab18d1a1f56c4abefee8c27f50eb8243d07}, the pinned commit
+of the validation suite. Determinism is certified at this commit: a
+byte-identical rerun of the case-1 rung-4
+configuration (same binary, same initial condition, fresh output
+directory) reproduced the final plane bit-identically (SHA-256 equality
+and byte comparison), all analysis metrics, and the diagnostic files
+row-for-row at identical time stamps. A second, independent
+certificate of the same kind exists: the case-2 long-run
+configuration (the $t = 80$ screening arm) rerun in a later batch
+reproduced the final plane bit-identically (SHA-256 equality; the
+two \texttt{metrics.json} files differ only in the embedded
+case-name field). Output time stamps snap to step
+boundaries; when comparing runs at different output cadences, compare at
+equal step index, not at equal stamped time.
+
+\section{Case 1: the four-rung $Cn$ ladder}
+\label{sec:case1-ladder}
+
+The case-1 static sessile drop ($Bo=0$, $\theta_s = 50^\circ$) was run at
+four Cahn numbers, three dyadic halvings and one non-dyadic refinement:
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+rung & $Cn$ & refinement & grid ($NY\times NX\times NZ$) & $Cn/dx$ \\
+\midrule
+1 & $0.05$   & (reference)      & $129\times128\times65$ & $1.28$ \\
+2 & $0.025$  & $2\times$        & $257\times256\times129$ & $1.28$ \\
+3 & $0.0125$ & $2\times$        & $513\times512\times257$ & $1.28$ \\
+4 & $1/120$  & $1.5\times$      & $769\times768\times385$ & $1.28$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The refinement family keeps $Cn/dx$ fixed (a combined
+interface-thickness/resolution refinement), so consecutive rungs are not
+pure $Cn$ tests; rung~4 is additionally a non-dyadic member of the
+family. All observables below use the frozen circle-fit convention of
+the case-1 analysis (fit bands fixed per rung, $n_{\mathrm{fit}} =
+49/97/193/289$, theory cap $h_{\max}=1.342727$ identical across rungs).
+
+\subsection{Ladder of record at the production horizon $t = 0.2$}
+
+\begin{center}
+\begin{tabular}{lccccl}
+\toprule
+rung & $Cn$ & angle (deg) & $L_2/h_{\max}$ & $u_{\max}$ cap & \\
+\midrule
+1 & $0.05$   & $49.225$     & $2.093\times10^{-3}$ & $0.0209$ & \\
+2 & $0.025$  & $50.145$     & $9.806\times10^{-4}$ & $0.0259$ & (production) \\
+3 & $0.0125$ & $49.713$     & $3.252\times10^{-4}$ & $0.0317$ & \\
+4 & $1/120$  & $49.703$     & $3.220\times10^{-4}$ & $0.0620$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Per-halving apparent orders of the circle error,
+$p_{ij} = \ln(L_i/L_j)/\ln 2$: $p_{12} = 1.09$, $p_{23} = 1.59$. The
+rung-3$\to$4 step is a $1.5\times$ refinement; its apparent order is
+$p_4 = \ln(L_3/L_4)/\ln 1.5 = 0.024$, i.e.\ the circle error is
+\emph{flat} ($-0.99\%$ for a $1.5\times$ refinement where the converging
+family predicted $-33$ to $-50\%$). This is the fine-side break examined
+in Section~\ref{sec:case1-break}.
+
+The contact angle and the spurious-current cap do not break: the angle
+stays inside the $50\pm1^\circ$ band at every rung, wobbling by
+less than half a degree around $49.8^\circ$ with no trend in $Cn$
+(the coarse rung dips to $49.225$, the finest sits at $49.703$), while
+$u_{\max}$ \emph{rises} with refinement ($0.0209 \to 0.0620$;
+per-rung growth exponent $0.29/0.29$ at rungs 1--3, jumping to $1.65$ at
+rung~4). The currents are early transients (Section~\ref{sec:case1-break});
+their run-maximum sits at $t \approx 0.01$, one percent into the run,
+and decays by a factor $\sim 30$ thereafter.
+
+\paragraph{Production stance.} Production accuracy for case 1 is rung~2
+($Cn = 0.025$, $L_2/h_{\max} = 9.8\times10^{-4}$), which sits on the
+converging family. The break lives at rungs finer than production; the
+certification claims of the validation suite are unaffected.
+
+\section{Case 1: the fine-side break}
+\label{sec:case1-break}
+
+\subsection{What the histories show}
+
+Circle-error histories $L_2(t)$ were measured for all four rungs
+(per-plane frozen-fit analysis; rung~4 additionally at refined output
+cadence and at halved $dt$, and with both rungs 3 and 4 extended to
+$t = 0.29$). The single-snapshot picture of the ladder is incomplete in
+an important way:
+\begin{itemize}
+\item $L_2(t=0)$, the pure initial-condition error, converges
+  \emph{beautifully} with $Cn$: $6.44\times10^{-4} \to 3.27\times10^{-4}
+  \to 1.50\times10^{-4} \to 1.06\times10^{-4}$ (raw).
+\item $L_2(t)$ then \emph{ascends monotonically at every rung} during
+  the relaxation era. The plateau of the ladder is not a floor the
+  solution settles onto; it is a growth that erodes the IC advantage of
+  the finest rung.
+\item The late-time growth rate stops improving with $Cn$ between rungs
+  3 and 4: over $t\in[0.15,0.20]$ the normalized slopes are
+  $4.52\times10^{-4}$ (rung 3) and $3.59\times10^{-4}$ (rung 4) per unit
+  $t$, against a factor-$1.5$ refinement.
+\end{itemize}
+
+\subsection{Exclusions}
+
+The growth mechanism was tested against every candidate the campaign
+could measure, and the following are \emph{excluded} as its driver:
+\begin{enumerate}
+\item \textbf{Temporal accumulation.} At rung~2 the final circle error
+  is $dt$-independent over a $4\times$ span ($9.78\times10^{-4}$ at
+  $dt=10^{-4}$, $9.806\times10^{-4}$ at $5\times10^{-5}$, $+0.19\%$ at
+  $2.5\times10^{-5}$). At rung~4 the growth \emph{rate} itself was
+  remeasured at halved $dt$ ($2.5\times10^{-5}$, 8008 steps):
+  $g = 5.04\times10^{-4}$ per unit $t$ over $t\in[0.13,0.19]$ against
+  $4.98\times10^{-4}$ at $dt=5\times10^{-5}$, a $+1.2\%$ change. The
+  growth is organized per unit time, not per step.
+\item \textbf{Concurrent spurious currents.} The current field is an
+  early transient (run-maximum $6.23\times10^{-2}$ at $t\approx0.010$,
+  decaying by $\sim30\times$ to $\sim2.1\times10^{-3}$) while $L_2$
+  grows steadily; the full-history correlation of $L_2$ with $u_{\max}$
+  is $-0.53$ and $-0.88$ after the current peak. The rung-4 current
+  escalation is real but is not what grows the circle error.
+\item \textbf{Mass-ledger drift.} The honest Chebyshev-weighted volume
+  $M^{w}_{\mathrm{int}}$ drifts by only $+8.4\times10^{-5}$ relative
+  over the full rung-4 history; the gain splits $93\%$ interior band,
+  $7\%$ bottom wall band, and \emph{exactly zero} at the top wall (no
+  spurious film). The band split closes the total to $0.3\%$.
+\item \textbf{The $k=0$ ledger path.} The per-step $k=0$ budget meter
+  (on for all runs of record) shows wall-column drift rates of
+  $-5.0\times10^{-6}$, $-8.7\times10^{-6}$, $-2.0\times10^{-6}$,
+  $-4.5\times10^{-7}$ relative per unit $t$ at rungs 1--4: three or more
+  orders below the $L_2$ growth and \emph{decreasing} with $Cn$ where the
+  growth is $Cn$-flat. The two mechanisms also differ in kind: the
+  $k=0$ drift is per-step organized (per-step mean independent of $dt$;
+  per-time rate doubling at halved $dt$), the $L_2$ growth is per-time.
+  A uniform $k=0$ shift would in any case need
+  $\delta c \sim 0.1$ to explain the growth, three orders above what
+  the meter allows.
+\end{enumerate}
+
+\subsection{The measured crossover}
+
+The rung-3 and rung-4 histories were extended to $t = 0.29$
+(6004 steps each) to turn the extrapolated crossover into a
+measurement. The two $L_2(t)$ curves cross at $t \approx 0.275$ (sign
+change of $L_2^{(4)} - L_2^{(3)}$ between the $0.27$ and $0.28$
+planes). The crossing is driven by an asymmetry in the late-time
+deceleration: rung~3's growth rate falls $4.0\times$ between
+$t\in[0.14,0.19]$ and $t\in[0.27,0.29]$ ($6.36\times10^{-4} \to
+1.58\times10^{-4}$ per unit $t$), bending toward saturation at
+$L_2/h_{\max} \approx 3.46\times10^{-4}$, while rung~4 falls only
+$1.5\times$ ($4.99\times10^{-4} \to 3.41\times10^{-4}$) and is still
+rising at $t=0.29$ ($3.48\times10^{-4}$).
+
+The honest statement of the break is therefore
+horizon-dependent: within the production horizon $t\le0.2$ the ladder
+stands (rung~4 below rung~3 by $0.99\%$), and the growth that
+will eventually invert the two rungs is $dt$-insensitive,
+$Cn$-insensitive in the relaxation era, and invisible in every ledger
+the code carries. The $Cn$-insensitivity is a statement about the
+relaxation era, not about the asymptote.
+
+\subsection{What remains open}
+
+The mechanism is open. The surviving family, by the exclusions above,
+is a cumulative interfacial deformation coupled to the spatial
+discretization at fixed $Cn/dx$ (transport of the shape error, or a
+relaxation toward a $Cn$- and grid-dependent numerical equilibrium
+shape), not a time-stepping artifact. Two practical consequences:
+\begin{itemize}
+\item a change of time integrator buys nothing on this axis, and
+  case-1-style accuracy studies should not be gated on it;
+\item the rung-4 saturation run (to $t = 0.5002$, $10\,004$ steps
+  at $dt = 5\times10^{-5}$) resolved this: rung~4 does not bend
+  within the tested window. Certified bit-identical to the earlier
+  rung-4 long run over all thirty shared planes ($t \le 0.29$;
+  $u_{\max}$ reproduces $6.2278\times10^{-2}$ exactly), its raw
+  $L_2$ growth decelerates early ($5.10\times10^{-4}$ per unit $t$
+  over $[0.13,0.19]$) but the deceleration stops by
+  $t \approx 0.30$: the late rates are $3.49\times10^{-4}$
+  ($[0.30,0.40]$) and $3.79\times10^{-4}$ ($[0.40,0.50]$),
+  approximately constant and roughly twice rung~3's late rate,
+  where rung~3's growth bends four-fold toward saturation. The
+  normalized level reaches $4.02\times10^{-4}$ at $t = 0.49$,
+  $16\%$ above rung~3's bend at $3.46\times10^{-4}$, and is still
+  rising at the run's end: the constant-drift branch of the
+  pre-registered question fires, with no saturation through
+  $t = 0.49$. Over the extension the bookkeeping observables are
+  Ifrac settled at $3.9\times10^{-2}$, volume drift
+  $9.4\times10^{-4}$, centroid drift $1.6\times10^{-5}$, and the
+  $k = 0$ budget meter reads a relative mean-mode drift of
+  $+2.8\times10^{-7}$ over the full $10\,004$ steps. Whether the
+  drift eventually saturates at later times remains untested.
+\end{itemize}
+The non-dyadic character of rung~4 ($1.5\times$ from rung~3) means the
+apparent order $p_4$ should be read as the family's honest endpoint, not
+as a third-order estimate.
+
+\section{Case 2: long-time behavior, $Cn$ scaling, and the $dt$ threshold}
+\label{sec:case2-threshold}
+
+The case-2 Young--Laplace configuration exhibits a configuration-specific
+threshold in $dt$ on the fine side: at the production configuration
+($Cn=0.05$, $129$-class grid) the honest-ledger drift is quiet at
+$dt \ge 3.75\times10^{-4}$ and enters a distinct sharp regime at
+$dt \le 2.5\times10^{-4}$, bracketing the boundary in
+$(2.5\times10^{-4},\,3.75\times10^{-4}]$; the $Cn=0.025$ configuration
+on the corresponding doubled grid shows no such switch at the same
+$dt$ (the control leg below). The switch is $Cn$:grid-tied, of
+Nyquist type rather than an advective CFL (the advective CFL at
+production is $\sim 0.0018$).
+
+\subsection{Error localization: the battery over the $dt$ ladder}
+\label{sec:case2-localization}
+
+A CPU-only battery over the ladder's existing diagnostic files
+localizes the threshold's signature. The per-step inconsistency is
+$\varepsilon = (M_w(40) - M_w(80))/\sqrt{N_{[40,80]}}$, signed, with
+$N_{[40,80]}$ the number of steps in the window; the band-resolved
+quantities use the diagnostic's interior band $0.5 < y < LY - 0.5$
+and the wall bands $y \le 0.5$ (bottom, the drop's own side) and
+$y \ge LY - 0.5$ (top, drop-free). Band closure
+$(\mathrm{int}+\mathrm{bot}+\mathrm{top})/M_w = 1 \pm 1.6\times10^{-7}$
+in every run, so the decomposition is exact to printed precision.
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\hline
+$dt$ & $\varepsilon$ & net \%$[40,80]$ & int \% & bot \% & top \% &
+$I_\mathrm{frac}$/10$t$ \\
+\hline
+$2\times10^{-3}$    & $-1.96\times10^{-5}$ & $+0.128$ & $-3.14$ & $+6.91$ & $+164$ & $0.0607$ \\
+$1\times10^{-3}$    & $-1.70\times10^{-5}$ & $+0.157$ & $-3.13$ & $+6.94$ & $+176$ & $0.0616$ \\
+$5\times10^{-4}$    & $-5.17\times10^{-6}$ & $+0.068$ & $-3.28$ & $+6.97$ & $+199$ & $0.0603$ \\
+$3.75\times10^{-4}$ & $-5.13\times10^{-6}$ & $+0.077$ & $-3.29$ & $+7.00$ & $+224$ & $0.0596$ \\
+$2.5\times10^{-4}$  & $+1.98\times10^{-4}$ & $-3.711$ & $-8.06$ & $+7.07$ & $+0.04$ & $0.0067$ \\
+$1.25\times10^{-4}$ & $+1.77\times10^{-4}$ & $-4.737$ & $-9.61$ & $+7.15$ & $+0.18$ & $0.0053$ \\
+\hline
+\multicolumn{7}{l}{control: $Cn=0.025$, $257$-class grid, $dt=2.5\times10^{-4}$:} \\
+$2.5\times10^{-4}$  & $+7.17\times10^{-5}$ & $-1.358$ & $-3.20$ & $+3.77$ & $+0.13$ & $0.0227$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{The switch in $\varepsilon$ space.} $|\varepsilon|$ jumps by
+a factor $38.7$ between $3.75\times10^{-4}$ and $2.5\times10^{-4}$,
+and the sign flips: on the coarse side the ledger \emph{gains} over the
+window (net $+0.07$ to $+0.16\,\%$), on the fine side it loses
+($-3.7\,\%$, $-4.7\,\%$). The two fine rungs sit on a plateau flat to
+$11\,\%$. The pre-registered expectation (a $\sim\!32\times$ jump into
+a $\sim\!9\times10^{-5}$ plateau) is confirmed in shape; the measured
+plateau level is $\sim\!2.1\times$ the earlier point estimate, a
+normalization convention (the earlier estimate divided by the
+full-run step count rather than the window count, a $\sqrt{2}$, plus a
+window-value difference), not new data. The threshold is thus a
+sign-flipping regime change, not a smooth truncation-error growth.
+The bracket stays at factor-$1.5$ resolution; a
+$3.125\times10^{-4}$ rung would halve it (parked: the battery is
+CPU-only and the rung needs GPU time).
+
+\paragraph{Where the drift lives.} The interior band loses phase
+volume in every run, and the bottom wall band recaptures about
+$+7\,\%$ of its own base at every $dt$ on the $129$-class grid: the
+coarse regime is a near-balanced interior-to-wall redistribution with
+a small net gain. The drop-free top band is the clean spurious-film
+observable, and it switches with the threshold: at coarse $dt$ it
+grows by $+164$ to $+224\,\%$ from a tiny base
+($4.7\times10^{-3} \to 1.4\times10^{-2}$ in code units, a spurious
+film deposited at the far wall), while at fine $dt$ it is flat
+($+0.04\,\%$, $+0.18\,\%$). On the fine side the interior loss
+deepens to $-8.1$ and $-9.6\,\%$ (against $-3.1$ to $-3.3\,\%$
+coarse) while the bottom recapture does not move: the net erosion
+opens in the interior, not in the wall bands, and the far-wall film
+deposition is a coarse-$dt$ phenomenon. The drift is field-level, not
+bookkeeping: the gap between the dy-weighted ledger and the
+independent signed reduction of the same quantity has mean
+$3.1$--$6.5\times10^{-6}$ on this grid, two orders below the fine-side
+$\varepsilon$.
+
+\paragraph{The control leg and the interface slope.} The control run
+(the $Cn=0.025$ configuration on the doubled grid, $dt =
+2.5\times10^{-4}$) measures $\varepsilon = 7.2\times10^{-5}$ with a
+flat top band and a near-balanced interior/bottom exchange: at the
+same $dt$, the production grid is deep in its sharp regime while the
+control configuration is not, and the control's own level is dt-flat
+($7.7\times10^{-5}$ at $dt = 5\times10^{-4}$ against
+$7.2\times10^{-5}$ here), i.e.\ its own boundary lies at coarser $dt$
+than the production grid's. This confirms the switch is tied to the
+$Cn$:grid combination rather than universal in $dt$. The
+interface-integrity slope is dt-flat on the coarse side
+($0.0596$--$0.0616/10t$, the four-rung flatness) and collapses past
+the threshold ($0.0067$, $0.0053/10t$): the coarse-side growth shares
+the switch and is not a purely flow-set shearing rate.
+
+\paragraph{Walk, bias, and the cross-run anchor.} Within each fine run
+the cumulative drift accelerates far beyond diffusion: normalized to
+the first window, $1 : 6.0 : 22.2$ at $2.5\times10^{-4}$ and
+$1 : 3.7 : 10.2$ at $1.25\times10^{-4}$, against $1 : 1.41 : 2$ for a
+pure random walk, with one-signed increments ($2.4\,\%$ and
+$0.8\,\%$ positive). The fine-side erosion is therefore a
+deterministic, late-time accelerating process whose per-step magnitude
+is nevertheless flat in $dt$ across the two fine rungs. The ledger
+loss tracks the drop-volume loss (level correlation $0.90$ and
+$0.95$; increment correlation against $I_\mathrm{frac}$ $0.82$ and
+$0.84$). Finally, the anchor caveat: the production row re-analyzed
+here is the batch rerun of the configuration, not the campaign
+long80 run of Section~\ref{sec:case2-extended}. The robust
+observables agree between the two runs at the few-percent level
+($I_\mathrm{frac}$ slope $0.0603$ vs $0.0660/10t$; drop-volume change
+$-4.65\,\%$ vs $-4.88\,\%$; combined wallband $+8.44\,\%$ vs
+$+8.30\,\%$), but the residual ledger drift sits at the run-to-run
+noise floor and changes sign between the two runs ($+0.068\,\%$ vs
+$-0.109\,\%$ over $[40,80]$, and $\varepsilon$ flips with it). At the
+production configuration the honest ledger is therefore certified at
+its gate level only; its residual drift is a per-run noise-floor
+quantity, and small-drift claims should not be made from single runs.
+
+\subsection{The extended campaign: long-time and $Cn$/resolution
+behavior}
+\label{sec:case2-extended}
+
+Nothing in this subsection is part of the validation gates. It records
+observations from three extended runs of the case 2 setting, for a
+user who wants to push beyond the screening configuration: longer
+times, finer wall-normal resolution, and the design Cahn number. The
+case-3 volume-ladder campaign, from which the two case-3 gate legs
+were selected, is recorded in Section~\ref{sec:case3-volume}. The
+rates and plateaus quoted here are single-run records pinned to the
+code versions listed below, not tolerances: none of them enters an
+oracle check, and a future code improvement that moves them is a
+success, not a failure. The case 2 gate on the mass ledger
+$M_{int,w}$ applies to the short screening run; this subsection
+records how the same observables behave at $t = 80$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llllll}
+\toprule
+Family & Grid $NY\times NX\times NZ$ & $Cn$ & wall-normal $dy$ &
+$t_{tot}$ & code \\
+\midrule
+long80 (screening) & $129\times78\times39$ & $0.05$ & reference & $80$ &
+\texttt{5ca176a} \\
+arm B ($dy/2$) & $257\times156\times78$ & $0.05$ & halved & $80$ &
+\texttt{886b057} \\
+arm A ($Cn/2$, $dy/2$) & $257\times156\times78$ & $0.025$ &
+halved & $80$ & \texttt{886b057} \\
+\bottomrule
+\end{tabular}
+\caption{The extended campaign. All three runs share the case 2 physics
+($Bo = 0.5021$, $Re = 10$, $\rho_r = 0.95$, $\mu_r = 1$,
+$\theta_s = 54^\circ$, domain $3\times5\times3$, $dt = 5\times10^{-4}$,
+five-point conservation-consistent wall rows) and the sha-pinned member
+initial condition at $0.999\,V^*$. Arm A halves $dy$ and $Cn$ together
+(the design rule $dy/Cn$ fixed); arm B halves $dy$ alone at fixed $Cn$,
+so the two arms separate resolution effects from $Cn$ effects.}
+\end{table}
+
+\paragraph{Long-time behavior of the screening configuration (long80).}
+
+\begin{itemize}
+\item \textbf{The indicator drain persists and does not saturate.} The
+indicator volume falls at $-1.04\,\%/10t$ of $V(0)$ over the window
+$[40, 80]$ ($-16.4\,\%$ over the full run), with the centroid sinking by
+$0.10$ and the interface-integrity fraction $\mathrm{Ifrac}$ growing
+linearly at $+6.6\times10^{-2}/10t$.
+\item \textbf{The mass ledger stays flat.} $M_{int,w}$ changes by only
+$-0.27\,\%$ over the full $80$ time units: the indicator drain is
+bookkeeping of the diffuse interface, not a loss of mass
+\cite{yue2007}.
+\item \textbf{Landmarks creep.} From $t = 40$ to the end: apex height
+$-0.073$, contact radius $+0.029$, equator radius $-0.007$. The contact
+radius first dips to $0.411$ around $t \approx 13$ (member value
+$0.420$) and then spreads monotonically: the near-fold member never
+crosses the fold in any of the three runs.
+\item \textbf{The chemical-potential bias grows with time.} The bulk
+liquid mean rises from the short-run baseline $+2.1\times10^{-2}$ to
+$+5.8\times10^{-2}$ at $t = 80$, while the interface scatter is stable
+(std $5.6\times10^{-2}$). The bulk super-saturation plateau is
+$c_{max} \approx 1.058$ (measured from the plane fields; this run
+predates the saturation diagnostic columns).
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/long80_ycg_timeseries.png}
+\caption{long80. Indicator volume ratio and centroid height to
+$t = 80$: the drain is steady, with no saturation of the rate.}
+\label{fig:long80-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/long80_landmarks.png}
+\caption{long80. Landmark trajectories: creeping flattening-spreading
+signature, with the early contact-radius dip and monotone recovery.}
+\label{fig:long80-landmarks}
+\end{figure}
+
+\paragraph{Resolution independence at fixed $Cn$ (arm B).}
+Halving the wall-normal spacing at unchanged $Cn$ leaves every drain
+observable unchanged to about one percent (table below): the rates are
+not wall-normal resolution artifacts, and no mass leak opens with
+resolution ($M_{int,w}$ changes by $-2\times10^{-4}$, absolute, over
+$[40,80]$). The trajectories are visually indistinguishable from the
+screening run (compare Figures~\ref{fig:long80-ycg}
+and~\ref{fig:armB-ycg}, and \ref{fig:long80-landmarks}
+and~\ref{fig:armB-landmarks}): doubling the grid at fixed $Cn$ changes
+the cost of the simulation, not its content.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armB_ycg_timeseries.png}
+\caption{Arm B ($Cn = 0.05$, doubled grid). Indicator volume ratio and
+centroid height to $t = 80$: within about one percent of the screening
+run throughout.}\label{fig:armB-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armB_landmarks.png}
+\caption{Arm B. Landmark trajectories at the doubled grid: the same
+creeping flattening-spreading signature at the same rates as the
+screening grid.}\label{fig:armB-landmarks}
+\end{figure}
+
+\paragraph{$Cn$ scaling (arm A).}
+Halving $Cn$ with $dy/Cn$ fixed halves every drain rate: the indicator
+volume slope falls to $0.47\times$, the $\mathrm{Ifrac}$ slope to
+$0.48\times$, the shape-offset slope to $0.41\times$, and the landmark
+drifts to $0.40$--$0.48\times$ of the screening values. The bulk
+super-saturation plateau halves ($c_{max}$ from $1.058$ to $1.027$) and
+freezes early: the excess sum $S_{liq,ex}$ is constant from
+$t \approx 40$ onward. The early transient is milder than $Cn$-linear
+(indicator drift at $t = 0.75$: $-0.55\,\%$ versus $-0.82\,\%$ at
+$Cn = 0.05$), while the early velocity peak grows ($u_{max} =
+6.1\times10^{-2}$, about twice the screening value, decaying to
+$1.3\times10^{-3}$ by $[40,80]$): a sharper interface relaxes faster
+locally but drains more slowly overall. This is the quantitative basis
+for the production choice $Cn = 0.025$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_ycg_timeseries.png}
+\caption{Arm A ($Cn = 0.025$, doubled grid). The indicator drain rate is
+about half the screening value.}\label{fig:armA-ycg}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_landmarks.png}
+\caption{Arm A. Landmark creep at roughly half the screening rate; the
+member stays on the pinned side of the fold throughout.}
+\label{fig:armA-landmarks}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_diag_mass_csat.png}
+\caption{Arm A. Saturation diagnostics: the $c$ extrema settle onto flat
+plateaus ($c_{max} \approx 1.027$, $c_{min} \approx -1.000$) and the
+liquid excess sum $S_{liq,ex}$ freezes by $t \approx 40$; the gas excess
+vanishes. The early $c_{max}$ excursion ($1.04$ at $t = 0.05$) is the
+initial-condition transient, not the plateau.}\label{fig:armA-csat}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{campaign/figures/armA_case2_phasefield.png}
+\caption{Arm A. Final phase field in the axial plane with the analytic
+member overlaid: at $Cn = 0.025$ the relaxed interface remains a near
+uniform vertical offset from the member (mean $-6.3\times10^{-2}$,
+r.m.s.\ $7\times10^{-4}$ over the masked flank).}\label{fig:armA-phasefield}
+\end{figure}
+
+\paragraph{The mass ledger at small $Cn$.}
+The dy-weighted phase volume $M_{int,w}$ is the honest ledger of the
+screening configuration, but at small $Cn$ it develops a slow net drift
+of its own, and it should be monitored rather than trusted by
+construction. In arm A over $[40,80]$ the interior band
+($0.5 < y < LY - 0.5$) loses $4.3\times10^{-2}$ while the two
+near-wall bands gain $2.1\times10^{-2}$: about half of the interior
+change is redistribution of phase into the wall bands and half is a net
+loss, $-1.0\,\%$ of the ledger over the window. In arm B, at the same
+resolution but $Cn = 0.05$, the wall bands recapture essentially all of
+the interior change (net $-2\times10^{-4}$), so the net drift grows
+steeply as $Cn$ decreases (roughly $Cn^{3.5}$ over the measured pair; the
+scaling should be treated as an observation, not a law). Note also that
+the exactly conserved discrete quantity is the flat per-row sum, not the
+dy-weighted integral on the Chebyshev grid, so part of the ledger change
+under wall-band redistribution is weighting geometry. From code version
+\texttt{b169d3b} the diagnostic reports the ledger in three bands
+(\texttt{M\_int\_w\_bot}, \texttt{M\_int\_w\_int},
+\texttt{M\_int\_w\_top}); users running long simulations at small $Cn$
+should watch these columns, and should use the indicator volume with
+$Cn$-aware corrections for drop-volume observables. The band-resolved
+localization of this drift, and its interaction with the $dt$ threshold
+above, are the subject of the localization battery
+(Section~\ref{sec:case2-localization}).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Observable, window $[40, 80]$ & long80 & arm B ($dy/2$) &
+arm A ($Cn/2$, $dy/2$) \\
+\midrule
+$V$ slope, $\%/10t$ of $V(0)$ & $-1.04$ & $-1.03$ & $-0.49$ \\
+$\mathrm{Ifrac}$ slope, per $10t$ & $+6.6\times10^{-2}$ &
+$+6.6\times10^{-2}$ & $+3.1\times10^{-2}$ \\
+Shape-offset slope, per $10t$ & $-1.8\times10^{-2}$ &
+$-1.8\times10^{-2}$ & $-0.7\times10^{-2}$ \\
+$\Delta h$, $t = 40$ to end & $-0.073$ & $-0.070$ & $-0.029$ \\
+$c_{max}$ plateau ($t \ge 40$) & $1.058$ & $1.058$ & $1.027$ \\
+$M_{int,w}$ window drift (relative) & $-0.11\,\%$ & $-0.01\,\%$ &
+$-1.03\,\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Cross-family comparison over the late window. Arm B reproduces
+the screening rates to about one percent (resolution independence); arm
+A halves every rate ($Cn$ scaling).}
+\end{table}
+
+\paragraph{Going deeper: a checklist.}
+
+\begin{enumerate}
+\item The wall-fix time-step table these runs relied on has since been
+removed from the solver (see the case-4 honest notes in the validation
+document); current binaries always use the 3-point one-sided wall rows,
+so there is no longer a table to check before launching. The entries
+used here were verified by full runs, including
+$(257, 0.025, 5\times10^{-4})$ for $160$k steps
+with no stability warnings; re-running these configurations on current
+binaries will exercise the 3-point rows at them, which the recorded
+runs did not.
+\item To halve $Cn$, halve $dy$ with it (keep $dy/Cn$ fixed) on the
+doubled grid; expect about eight times the cells.
+\item Expect a larger early velocity transient ($u_{max}$ about twice
+the screening value at $Cn/2$); it decays and is not an instability.
+\item Monitor $c_{max}$, $c_{min}$ and the excess sums
+$S_{liq,ex}$, $S_{gas,ex}$: the saturation plateau should freeze early
+and its height halves with $Cn$.
+\item On long runs at small $Cn$, monitor the band-resolved ledger
+columns rather than $M_{int,w}$ alone.
+\item Reproduce these observations with the committed analysis scripts
+in \texttt{validation/analysis/}; the plane convention, diagnostic
+columns and output rates are documented in each run's
+\texttt{run\_info.txt}. The figures above are committed copies; the
+original outputs (plane files, text diagnostics, \texttt{metrics.json}
+and the full figure set) live in the campaign run directories.
+\end{enumerate}
+
+\section{Case 3: the volume ladder}
+\label{sec:case3-volume}
+
+The validation document gates two legs of case 3. They were selected
+from a three-rung volume ladder above the fold of the same
+Young--Laplace family, run with the arm-A configuration (grid
+$257\times156\times78$, $Cn = 0.025$, $dt = 5\times10^{-4}$): r2 at
+$1.02\,V^*$, r3 at $1.30\,V^*$ and r4 at $1.50\,V^*$, with
+$V^* = 2.1153$ the fold volume at $\theta_s = 54^\circ$. Two
+extension runs (r3 to $t = 130$, r4 to $t = 80$) carried the
+terminal-rise measurement. As everywhere in this document, these are
+single-run records pinned to binary \texttt{12ccaed}, not tolerances.
+
+\begin{itemize}
+\item \textbf{The fold as departure threshold.} r2, seeded $2\,\%$
+above the fold, relaxes and is absorbed below it; r3 and r4 depart,
+both pinching with $V_{pinch} > V^*$. The Young--Laplace fold is
+therefore the operative departure threshold across the ladder, and the
+gate's occurrence test is the right observable.
+\item \textbf{The creep law.} Above the fold the contact radius creeps
+at $\mathrm{d}r_0/\mathrm{d}t = (1.1 \pm 0.1)\times10^{-2}\,\delta$
+per code time, with $\delta = V(0)/V^* - 1$ the seeding offset:
+verified on three rungs spanning a factor of 25 in $\delta$. Necking
+runs away 8--10 code times before pinch from $r_0 \approx 0.21$, and
+the departure latency scales as $1/\delta$.
+\item \textbf{Pinch timing and volume across rungs.} The rungs
+pinched at $t_{pinch} = 59.09$ (r3) and $40.06$ (r4), with
+$V_{pinch} = 2.62$ and $3.06$, both above $V^*$; the timing varies
+with the seeding offset $\delta$, which is why the case 3 gate tests
+occurrence, not timing precision.
+\item \textbf{The rise: a confinement-slug regime.} The terminal rise
+velocity is set by the channel, not by the drop: $U_\infty = 0.0334$
+(r4) and $0.0320$ (r3) from two drop volumes 15\% apart, i.e.\
+$U/U_{HR} = 0.30$ and $0.32$ at $R_{eq}/R_c \approx 0.5$--$0.6$.
+\item \textbf{Why the rise is characterized, not gated.} The
+campaign initially treated the Hadamard--Rybczynski velocity of an
+unconfined drop as the oracle for the rise; the measured velocity
+came out a factor of three lower ($U/U_{HR} = 0.30$ and $0.32$). The
+reason is physical: at $R_{eq}/R_c \approx 0.5$--$0.6$ the rise is a
+confinement slug whose velocity is set by the channel, and the
+small-$\lambda$ wall correction available at the time had been
+extrapolated to $\lambda \approx 0.6$, outside its validity. Case 3
+therefore characterizes the rise instead of gating it.
+\item \textbf{Post-pinch bookkeeping.} Through creep, pinch and the
+reconnection jet the honest ledger stayed at $0.065$--$0.083\,\%/10t$;
+the wall remnant drains monotonically after snap-off (wall-row
+footprint $0.175 \to 0.024$ over the r4 extension).
+\end{itemize}
+
+\subsection{The $dt$ ladder and the coarse boundary}
+\label{sec:case3-dtladder}
+
+A later batch re-visited the r4 leg along the $dt$ axis at the same
+seeding and grid, sealing a four-rung ladder: $dt = 10^{-3}$,
+$5\times10^{-4}$ (the production leg),
+$2.5\times10^{-4}$ and $1.25\times10^{-4}$. These runs predate the
+perturbation removal; the removed machinery was compile-time inert
+($\varepsilon = A_P = 0$) and the post-removal build reproduced the
+pre-removal smoke run bit-identically (Section 8).
+
+\begin{itemize}
+\item \textbf{Pinch timing is $dt$-robust.} Across the ladder
+$t_{pinch}$ varies non-monotonically within $0.2$--$0.4\,\%$ of the
+production value ($40.16$ at the finest rung against $40.06$ at
+production). Occurrence and timing of the pinch are temporal-resolution
+safe at and below the production $dt$.
+\item \textbf{$V_{pinch}$ carries a real fine-$dt$ drift.} The pinch
+volume decreases systematically toward finer $dt$: per-halving
+decrements $-0.0031$, $-0.0063$, $-0.0160$ (relative $0.101\,\%$,
+$0.206\,\%$, $0.523\,\%$ per halving; accelerating at roughly
+$2$--$2.5\times$; $V_{pinch} = 3.039$ at $dt = 1.25\times10^{-4}$ against
+$3.06$ at production). Consequence: the gate's wide $V_{pinch}$ band
+is correct, and any future tightening must respect this drift; the
+decelerating creep and the pinch occurrence are the robust
+observables, not the pinch volume's fourth digit.
+\item \textbf{The coarse side has a no-pinch boundary.} At $Cn = 0.05$
+on the $129$-class grid (same seeding, $dt = 5\times10^{-4}$, run to
+$t = 50$) the drop does not pinch at all: the contact radius never
+falls below $0.982$ of its initial value (and the full-run
+concentration maximum reaches $1.057$, against $\approx 1.054$ at
+every $dt$ rung of the resolved configuration). The coarse side of
+the $Cn$ axis loses the departure; the gate configuration ($Cn =
+0.025$, the $257$-class grid) sits on the resolved side with wide
+margin.
+\item \textbf{Saturation is $dt$-insensitive.} The concentration
+maximum stays at $\approx 1.054$ at every $dt$ rung, consistent with
+the $t_{pinch}$ insensitivity: the pinch mechanism does not change
+character along the ladder.
+\item \textbf{The whole-run ledger slope grows with finer $dt$.} The
+honest-ledger metric (the whole-run least-squares slope of
+$M_{int,w}$, in $\%$ per $10\,t$) rises from $0.063$ at the
+production leg to $0.265$ at the finest rung. Both numbers use the
+identical whole-run window ($t \in [0, 50]$, pin verified against the
+analyzer source), so the factor is not a window-definition artifact;
+both remain inside the gate band ($\le 0.3\,\%/10t$), though the
+finest rung leaves only $12\%$ margin. The growth is consistent in
+character with the fine-side per-step ledger walk of case 2
+(Section 4), so long fine-$dt$ case-3 runs should monitor the
+band-resolved ledger columns rather than the single scalar.
+\end{itemize}
+
+\section{Case 4: resolution, $dt$, and contrast}
+\label{sec:case4-contrast}
+
+The gate configurations, per-arm fits and gate bands are documented in
+the validation document. The material here is the ungated convergence
+evidence behind the gates: the fixed-ratio $Cn$ ladder, the
+documentation-only $dt$-scan, and the long-time extension. The exact
+two-fluid linear solution \cite{prosperetti1981} is the reference for
+every arm.
+
+\subsection{Convergence runs and the error decomposition}
+\label{sec:case4-conv}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{l l c c c c}
+\toprule
+$Cn$ & Grid & $Cn/dy_{loc}$ & rms/$a_0$ & max/$a_0$ & half-period shift \\
+\midrule
+$0.075$ & $NY 257$, $p_y 0.9$ & $3.63$ & $0.07579$ & $0.14722$ & $+4.18\%$ \\
+$0.05$ & $NY 257$, $p_y 0.9$ (gate config) & $2.42$ & $0.04835$ & $0.08895$ & $+2.22\%$ \\
+$0.025$ & $NY 513$, $p_y 0.9$ & $2.42$ & $0.02522$ & $0.04549$ & $+0.59\%$ \\
+$0.0125$ & $NY 1025$, $p_y 0.9$ & $2.42$ & $0.01861$ & $0.03371$ & $+0.07\%$ \\
+\midrule
+$0.05$ & $NY 257$, $p_y 0.9$ (gate, arm D) & $2.42$ & $0.12642$ & $0.24164$ & $+4.81\%$ \\
+$0.025$ & $NY 513$, $p_y 0.9$ (twin, arm D) & $2.42$ & $0.07947$ & $0.13928$ & $+2.52\%$ \\
+$0.0125$ & $NY 1025$, $p_y 0.9$ (twin, arm D) & $2.42$ & $0.05165$ & $0.08750$ & $+1.44\%$ \\
+\midrule
+$0.05$ & $NY 257$, $p_y 0$ & $1.63$ & $0.04878$ & (not documented) & $+2.2\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Convergence runs (ungated screening/diagnostic runs; the
+$Cn = 0.025$, $NY = 513$ rows are the documentation-only convergence
+twins, arm A and arm D, and the $Cn = 0.0125$, $NY = 1025$ rows are
+the fourth fixed-ratio rung (arm A) and its arm-D counterpart). The
+half-period shift column is quoted
+against the rounded reference half-period of each arm's own oracle
+($3.46$ for the arm-A rows, $3.30$ for the arm-D rows). The last row
+is the grid-independence pair: $48\%$
+finer local resolution moved the rms by only $-0.9\%$.}
+\label{tab:case4-conv}
+\end{table}
+
+Two error components separate cleanly. Dispersion: the measured period
+is $2$--$5\%$ long and scales as $\sim Cn^2$: across the three
+fixed-ratio rungs the fitted period excess falls $+2.30\% \to
++0.68\% \to +0.155\%$ as $Cn$ halves at fixed $Cn/dy_{loc} = 2.42$
+(overall exponent $1.95$; the third rung lands on the $Cn^2$
+continuation, $+0.17\%$, of the first two; the off-ratio
+mixed-resolution point at $Cn/dy_{loc} = 3.63$, run on a locally finer
+grid than the design rule requires, sits below that continuation
+($+4.27\%$ against $+5.2\%$), consistent with the finer grid
+suppressing the $dy$-driven discretization share at unchanged
+$Cn$-driven model error,
+Figure~\ref{fig:case4-cncv}a). Damping deficit: the measured wave decays
+$2.5$--$3.4\%$ per
+half-period more slowly than the sharp-interface oracle, flat in $Cn$
+only to $\pm 0.005$ in absolute terms and weakly non-monotone at
+matched $dt$ (Figure~\ref{fig:case4-cncv}b), and arm-independent at
+the certified contrast. Both are consistent with the $O(Cn)$
+diffuse-interface model error rather than a discretization defect:
+refining the grid at fixed $Cn$ ($Cn/dy_{loc}$ from $1.63$ to $2.42$)
+moved the rms by only $-0.9\%$, while halving $Cn$ at fixed
+$Cn/dy_{loc}$ halved the rms (twin/gate ratio $0.52$, effective
+exponent $0.94$). Density contrast alone (arm B) leaves the error
+pattern essentially that of arm A; adding viscosity contrast (arm C)
+raises the rms by roughly $40\%$ without changing its structure. At
+the strong contrast $\mu_r = 0.1$ (arm D) the rms reaches
+$2.6\times$ arm A, but the decomposition shows the excess is phase,
+not envelope: the envelope growth per half-period ($+2.45\%$) is the
+smallest of the four arms, the damping deficit stays in-family, and
+only the period excess doubles. The arm-D convergence family
+(lower block of Table~\ref{tab:case4-conv}) confirms the
+attribution while qualifying its order: halving $Cn$ at
+$\mu_r = 0.1$ contracts every quantity, but measurably more slowly
+than at arm A. The rms and max shrink to $0.63\times$ and
+$0.58\times$ of the gate values after one halving (local exponents
+$0.67$ and $0.80$, against $0.94$ and $0.97$ at arm A) and to
+$0.41\times$ and $0.36\times$ after two (local exponents $0.62$ and
+$0.67$); the period excess contracts $+4.76\% \to +2.48\% \to
++1.39\%$ (local exponents $0.94 \to 0.83$; three-point guide
+$67\,Cn^{0.89}$, still near $\sim Cn$ instead of $\sim Cn^2$); the
+end-of-window lag contracts $+1.18 \to +0.60 \to +0.33$; and the
+damping deficit widens from $-10.4\%$ to $-13.7\%$ and then eases
+to $-12.6\%$ (fit ratios $0.896 \to 0.863 \to 0.874$, all still
+inside the $[0.80, 1.05]$ damping gate).
+The convergence at the strong viscosity contrast is therefore
+mixed-order: the errors still contract toward zero with no
+resolution-coupled growth, so the $O(Cn)$ model-error attribution
+stands, but their contraction at $\mu_r = 0.1$ is slower and less
+clean than the matched-density pattern of arm A.
+
+A documentation-only $dt$-scan separates the two error families
+(Table~\ref{tab:case4-dtscan} and Figures~\ref{fig:case4-dtscan}
+and~\ref{fig:case4-dtcv}): a $dt$-halved and a $dt$-quartered arm-D
+gate, a $dt$-halved, $dt$-quartered and $dt$-eighthed arm-D twin,
+and a $dt$-halved and a $dt$-quartered arm-A twin, none of which
+enters any gate. The scan was re-anchored by re-running the
+certified arm-D gate at the current solver version: the amplitude
+series reproduced the certified one bit-identically (SHA-256
+match), which closes the code-version question for every number
+quoted here. The phase
+axis is $dt$-insensitive across all seven runs: the period excess
+moves only from $+4.76\%$ to $+4.72\%$ to $+4.66\%$ (arm-D gate),
+from $+2.48\%$ to $+2.39\%$ to $+2.45\%$ to $+2.59\%$ (arm-D twin),
+and from $+0.68\%$ to $+0.64\%$ to $+0.67\%$ (arm-A twin), so the
+$Cn$-driven phase contraction (order $\sim Cn^2$ at arm A, $\sim
+Cn$ at arm D) stands as spatial and $dt$ is not its driver; the
+total spread at fixed $Cn$ is drawn as the vertical bars of
+Figure~\ref{fig:case4-cncv}a. The
+damping deficit, by contrast, is strongly $dt$-coupled and
+convergent: the fit ratio recovers from $0.896$ to $0.936$ to
+$0.964$ (arm-D
+gate), from $0.863$ to $0.907$ to $0.938$ to $0.960$ (arm-D twin),
+and from
+$0.909$ to $0.934$ to $0.951$ (arm-A twin); the arm-D twin deficit
+returns
+from $-13.7\%$ to $-9.3\%$ to $-6.2\%$ to $-4.0\%$, i.e. back
+inside and then beyond the arm-family band. The damping error
+$E = \delta_{\mathrm{ref}} - \delta_{\mathrm{fit}}$ contracts
+monotonically in every ladder, with per-$dt$-halving ratios
+$0.681$, $0.668$, $0.636$ (arm-D twin, four points), $0.615$,
+$0.555$ (arm-D gate) and $0.734$, $0.742$ (arm-A twin); the
+decreasing ratios in both arm-D ladders exclude any positive
+$dt$-floor qualitatively, and a four-point profile test on the
+arm-D twin ladder bounds any $dt$-independent floor on $E$ at the
+$95\%$ level by $9\times10^{-4}$: under $3\%$ of $E$ at the
+production $dt$ and $4.5\times$ below the pre-registered no-floor
+threshold, so a non-converging temporal error is refuted as a
+measured bound rather than a trend (Figure~\ref{fig:case4-dtcv}a;
+pure-power guides over this range give $E \sim dt^{0.59}$ arm-D
+twin, $dt^{0.78}$ gate, $dt^{0.44}$ arm-A twin). The gate ladder's
+measured $dt/4$ point, $E = 0.0085$, already sits below the
+geometric continuation of its own first two halvings, so the gate
+configuration's $dt \to 0$ behaviour is measured, not extrapolated.
+The two-config factorial is approximately additive, as the
+separation assumes: the twin-minus-gate difference
+$\Delta = E_{\mathrm{twin}} - E_{\mathrm{gate}}$ at matched $dt$
+takes the slowly varying values $0.0078$, $0.0069$ and $0.0063$,
+contracting by only $\sim 9\%$ per halving while $E$ itself
+contracts by $\sim 45\%$. The
+$dt$-coupled part is scheme-generic rather than
+contrast-specific: $E$ is nearly arm-independent at matched $dt$
+($0.0329$ in arm A against $0.0326$ in arm D at $5\times10^{-4}$),
+and over the same two halvings the $dt$-effect reaches $0.0150$
+log-decrement in the
+matched-contrast arm A against $0.0178$ in arm D. The
+arm-independence of the damping deficit at the certified $Cn$ is
+therefore real but
+temporal in origin, and it is the smaller $Cn$-coupled share that
+the viscosity contrast amplifies: under $Cn$-halving at fixed $dt$,
+$E$ at $\mu_r = 0.1$ grows non-monotonically ($0.0248 \to 0.0326
+\to 0.0300$), and the contrast difference $\Delta = E_{\mathrm{D}}
+- E_{\mathrm{A}}$ changes sign at the finest rung ($-0.0071 \to
+-0.0003 \to +0.0016$, i.e. arm D crosses above arm A at $Cn =
+0.0125$), while in arm A the $Cn$-ladder
+is flat only to $\pm 0.005$ and weakly non-monotone ($0.0319 \to
+0.0329 \to 0.0285$ at $Cn = 0.05$, $0.025$, $0.0125$;
+Figure~\ref{fig:case4-cncv}b). The
+rms responds mildly in arm D ($0.126 \to 0.121 \to 0.118$ gate,
+$0.079 \to
+0.073 \to 0.070 \to 0.067$ twin, continuing to $0.052$ at $Cn =
+0.0125$; phase-dominated as before) and
+strongly in
+arm A ($0.025 \to 0.020 \to 0.017$), whose residual is
+damping-dominated at a
+$+0.7\%$ phase excess. The honest reading of the slower convergence
+at $\mu_r = 0.1$ is therefore a mixture: a dominant, $dt$-coupled,
+scheme-generic temporal damping error that converges with $dt$ with
+no measurable floor, plus
+a smaller, viscosity-contrast-amplified $Cn$-coupled share.
+
+A long-time extension of the arm-A $Cn = 0.0125$ rung to $t = 80$
+($1.6\times10^{5}$ steps at the production $dt$) checks the
+production-safety reading of the window metrics
+(Figure~\ref{fig:case4-long80}). The extension is bit-anchored to
+the production run: its first $781$ amplitude rows are
+byte-identical and all twelve window metrics reproduce bit-exactly.
+The wave decays as the window fit projects: the peak envelope
+tracks the window-fit guide
+$\exp[-(\delta_{\mathrm{fit}}/hp)\,\tau]$ within $\sim 5\%$ over
+the first two amplitude decades (to $\tau \approx 48$) and within
+$\sim 15\%$ to $\tau \approx 62$, after which the residual
+oscillation settles through $10^{-4}$ onto a slowly decaying floor
+near $5\times10^{-5}$; the zero-crossing spacing stays regular
+($3.0$--$4.0$ in $\tau$) to $\tau \approx 75$ and turns
+noise-scattered beyond, with crossings extending to
+$\tau \approx 90$. The interface bookkeeping confirms that the
+$Cn = 0.0125$ Ifrac level of the fixed-ratio family is an
+IC-relaxation transient, not a growing error: the run maximum
+$1.33\times10^{-2}$ is reached inside the bit-identical segment
+near $t = 1.5$ and relaxes to a slowly decaying
+$2$--$5\times10^{-4}$ tail with no secular growth over the
+remaining $68\,t$; the mass-ledger rate over $[40, 80]$ is flat
+($-3.4\times10^{-5}\,\%/10t$, relative $-3.4\times10^{-7}$, zero
+full-run rate); the volume and centroid ledgers are bit-identical
+to the production run; the concentration stays inside
+$[-1.00000823, 1.00000799]$ with no supersaturation, unlike the
+contact-line ledger growth of the wall-active cases
+(Section~\ref{sec:case2-extended}); and the velocity maximum decays to
+$2.7$--$3.2\times10^{-6}$. No number from this run enters any gate.
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l c c c c c c}
+\toprule
+Configuration & $dt$ & Period & End lag & rms/$a_0$ &
+$\delta_{\mathrm{fit}}/\delta_{\mathrm{ref}}$ & Deficit \\
+ & & excess & ($\tau$) & & & \\
+\midrule
+Arm A twin & $5\times10^{-4}$ & $+0.68\%$ & $+0.14$ &
+$0.02522$ & $0.9094$ & $-9.06\%$ \\
+Arm A twin & $2.5\times10^{-4}$ & $+0.64\%$ & $+0.14$ &
+$0.02042$ & $0.9336$ & $-6.64\%$ \\
+Arm A twin & $1.25\times10^{-4}$ & $+0.67\%$ & $+0.15$ &
+$0.01745$ & $0.9507$ & $-4.93\%$ \\
+\midrule
+Arm D twin & $5\times10^{-4}$ & $+2.48\%$ & $+0.60$ &
+$0.07947$ & $0.8630$ & $-13.70\%$ \\
+Arm D twin & $2.5\times10^{-4}$ & $+2.39\%$ & $+0.59$ &
+$0.07319$ & $0.9068$ & $-9.32\%$ \\
+Arm D twin & $1.25\times10^{-4}$ & $+2.45\%$ & $+0.60$ &
+$0.07003$ & $0.9377$ & $-6.23\%$ \\
+Arm D twin & $6.25\times10^{-5}$ & $+2.59\%$ & $+0.64$ &
+$0.06741$ & $0.9604$ & $-3.96\%$ \\
+\midrule
+Arm D gate & $5\times10^{-4}$ & $+4.76\%$ & $+1.18$ &
+$0.12642$ & $0.8956$ & $-10.44\%$ \\
+Arm D gate & $2.5\times10^{-4}$ & $+4.72\%$ & $+1.17$ &
+$0.12097$ & $0.9358$ & $-6.42\%$ \\
+Arm D gate & $1.25\times10^{-4}$ & $+4.66\%$ & $+1.16$ &
+$0.11787$ & $0.9644$ & $-3.56\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Documentation-only $dt$-scan (ungated diagnostic runs; case
+JSONs, ICs, outputs and amplitude series are deliberately NOT in the
+repository, quoted from the campaign logs). The $5\times10^{-4}$ rows
+repeat the certified gate and convergence-twin values. The period
+excess is against each arm's own fitted oracle half-period; the rms
+is the windowed rms of $|a_{\mathrm{vol}}| - |a_{\mathrm{ref}}|$
+over $\tau \in [0, 25]$; the end lag is quoted at the final resolved
+cusp (the arm-A windows close one cusp earlier than the arm-D
+windows). No number from this table enters any gate.}
+\label{tab:case4-dtscan}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_dtscan_envelope.png}
+\caption{Documentation-only $dt$-scan envelopes
+(per-half-period peak amplitudes $a_k/a_0$ against peak $\tau$, log
+scale). Panel (a): the arm-D twin configuration at $dt =
+5\times10^{-4}$, $2.5\times10^{-4}$ and $1.25\times10^{-4}$ with the
+arm-D oracle peak envelope; panel (b): the arm-D gate configuration
+at $dt = 5\times10^{-4}$ and $2.5\times10^{-4}$. Open markers are
+truncation-guard-dropped final peaks; the trace labels carry the
+windowed damping fit ratio. Generated from the campaign amplitude
+series, which is deliberately not in the repository.}
+\label{fig:case4-dtscan}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_damping_dt_convergence.pdf}
+\caption{Documentation-only $dt$-convergence of the damping error
+(the fitted companion to the raw envelopes of
+Figure~\ref{fig:case4-dtscan}). Panel (a): the damping error
+$E = \delta_{\mathrm{ref}} - \delta_{\mathrm{fit}}$ against $dt$
+(log-log) for the three $dt$-ladders of
+Table~\ref{tab:case4-dtscan}, with pure-power guide fits
+$E = A\,dt^{p}$ (dashed, prefactor and exponent as labelled); the
+dotted line is the $95\%$ profile-test upper bound on any
+$dt$-independent floor from the four-point arm-D twin ladder.
+Panel (b): the damping fit ratio
+$\delta_{\mathrm{fit}}/\delta_{\mathrm{ref}}$ against $dt$
+recovering toward the oracle (solid line at $1$), with the
+damping-fit gate band $[0.80, 1.05]$ (dashed) shown for context;
+none of these runs is gated. All values are from the frozen fit
+pipeline; the underlying amplitude series are deliberately not in
+the repository.}
+\label{fig:case4-dtcv}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_phase_cn_convergence.pdf}
+\caption{Documentation-only $Cn$-convergence at fixed ratio
+$Cn/dy_{loc} = 2.42$. Panel (a): fitted period excess against $Cn$
+(log-log) for the arm-A family (filled circles: the three
+fixed-ratio rungs $Cn = 0.05$, $0.025$, $0.0125$) with a slope-two
+guide fitted in log space (dashed, prefactor as labelled), the
+three-point arm-D family (filled squares, free-slope guide as
+labelled), the
+off-family mixed-resolution run at $Cn/dy_{loc} = 3.63$ (open
+square), and the same-$Cn$ $dt$-scan spread (vertical bars: the
+total spread of the period excess across all $dt$ values at that
+$Cn$). Panel (b): the damping error $E$ against $Cn$ at matched
+$dt = 5\times10^{-4}$: the arm-A ladder is flat only to
+$\pm 0.005$ (dotted envelope) and weakly non-monotone, while the
+arm-D share is non-monotone and crosses above the arm-A ladder at
+the finest rung. None of these
+runs enters any gate.}
+\label{fig:case4-cncv}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_long80_decay.pdf}
+\caption{Documentation-only long-time extension of the arm-A
+$Cn = 0.0125$ rung to $t = 80$ ($1.6\times10^{5}$ steps at the
+production $dt$), bit-anchored to the production run (window
+metrics bit-identical). Panel (a): the decimated amplitude trace
+$|a_{\mathrm{vol}}|/a_0$ against $\tau$ (log scale) with the
+per-half-period clean peaks of the frozen fit pipeline, the
+window-fit decay guide
+$\exp[-(\delta_{\mathrm{fit}}/hp)\,\tau]$, the frozen-fit window
+end $\tau = 25$, and the diagnostic noise floor (median level over
+$\tau \ge 100$); the $\tau = 0$ sample is the initial condition,
+not a wave extremum. Panel (b): the interface bookkeeping
+Ifrac${}-1$ against $t$ (log scale): the IC-relaxation transient
+peaks at $1.33\times10^{-2}$ near $t = 1.5$ inside the
+bit-identical segment, the production run end $t = 11.7$ is
+marked, and the shaded band is the flat mass-ledger window
+$[40, 80]$. Generated from the campaign run directory, which is
+deliberately not in the repository; no number from this figure
+enters any gate.}
+\label{fig:case4-long80}
+\end{figure}
+
+\subsection{Provenance of the documentation-only runs}
+\label{sec:case4-provenance}
+
+The convergence twins are documentation-only. The
+$Cn = 0.025$, $NY = 513$ runs (arm A and arm D), the
+$Cn = 0.0125$, $NY = 1025$ runs (arm A and arm D, the latter with
+its long-time extension to $t = 80$), and the full
+$dt$-scan diagnostic family (the $dt$-halved and $dt$-quartered
+arm-D gate, the $dt$-halved, $dt$-quartered and $dt$-eighthed
+arm-D twin, and the $dt$-halved and $dt$-quartered arm-A twin), have
+their case JSONs, ICs, outputs and amplitude series deliberately
+NOT in the repository; their numbers above are quoted from the
+campaign logs and re-verified against the frozen fit pipeline. The
+$dt$-eighthed twin's plane files carried two filename-rounding
+collisions (the plane dump interval outgrows the two-decimal
+filename precision at that $dt$), so its campaign fit used a
+scratch analyzer with filename-reconstructed plane times; the
+frozen pipeline reproduces that fit verbatim, and the provenance
+is disclosed here. The long-time extension adds six further
+filename-rounding collisions of a different, cumulative mechanism
+(plane-index rounding accumulating in the two-decimal filename
+field, first near $t \approx 19.7$, distinct from the
+$dt$-eighthed cadence collisions above); its campaign analysis
+therefore used the pre-registered scratch analyzer, the frozen
+pipeline reproduces its window metrics verbatim, and its campaign
+metrics note mislabels the mechanism with stale template text (the
+run is at the production $dt = 5\times10^{-4}$). The arm-D
+$Cn = 0.0125$ rung also exposed an edge case of the frozen
+pipeline's final-sample truncation guard: its ninth clean peak
+($\tau \approx 26.7$) lies beyond the fit window but off the final
+sample, so the guard keeps it and the frozen fit returns
+$\delta = 0.20884$ against the stock analyzer's authoritative
+$0.20801$; cutting the amplitude series to the window
+($\tau \le 25$) restores bit-exact agreement, and the stock value
+is the one quoted.
+
+\subsection{Density and viscosity contrast: the measured $dt_{\mathrm{crit}}$ ladder}
+\label{sec:case4-contrast-scan}
+
+The stability ceiling in $dt$ was scanned in the case-4 vehicle (walls
+CH-inert, contact-line-free, small-amplitude linear physics, exact
+two-fluid oracle), in thirteen arm configurations: a density ladder at
+matched viscosity ($\mu_r = 1$; $\rho_r \in \{0.8, 0.5, 0.25, 0.1,
+0.05, 0.01, 0.001\}$), a viscosity sub-axis at matched density
+($\rho_r = 1$; $\mu_r \in \{0.5, 0.1, 0.01\}$), the air--water endpoint
+($\rho_r = 0.001$, $\mu_r = 0.018$), the combined point ($\rho_r =
+0.8$, $\mu_r = 0.1$, identical to arm D), and the discriminator arm
+($\rho_r = 0.001$, $\mu_r = 0.1$) added by the scaling-discriminator
+stage. Each arm ran an ascending
+bracket $dt \in \{2.5\times10^{-4},\,5\times10^{-4},\,10^{-3},\,2\times
+10^{-3},\,4\times10^{-3},\,8\times10^{-3}\}$ stopped at the first
+crash (the discriminator arm's first-stage bracket stopped at its
+$2\times10^{-3}$ rung; the refinement stage then extended it to a
+crash at $4\times10^{-3}$), with $\omega_0$ from the per-arm
+Prosperetti reference computed before any solver run. The table
+records the first-stage scan; the later discriminator and refinement
+stages tighten several of its brackets and the anchor's bound, as
+recorded in the paragraphs below.
+Figure~\ref{fig:case4-ceiling-map} maps the measured ceilings
+against the light-phase kinematic viscosity ratio
+$\nu_r = \mu_r/\rho_r$.
+
+\begin{center}
+\begin{tabular}{lccccl}
+\toprule
+arm ($\rho_r$, $\mu_r$) & $dt_{\mathrm{crit}}$ &
+$dt_{\mathrm{crit}}\!\cdot\!\omega_0$ &
+$dt_{\mathrm{crit}}\!\cdot\!u_{\max}/dx$ & bracket & \\
+\midrule
+$0.8$, $1$ & $>1.6\times10^{-2}$ & $>0.037$ & n/a & no crash & (anchor) \\
+$0.5$, $1$ & $8\times10^{-3}$ & $0.0209$ & $0.0215$ & $[4,8]\times10^{-3}$ & \\
+$0.25$, $1$ & $4\times10^{-3}$ & $0.0117$ & $0.0121$ & $[2,4]\times10^{-3}$ & \\
+$0.1$, $1$ & $4\times10^{-3}$ & $0.0127$ & $0.0086$ & $[2,4]\times10^{-3}$ & \\
+$0.05$, $1$ & $2\times10^{-3}$ & $0.0065$ & $0.0031$ & $[1,2]\times10^{-3}$ & \\
+$0.01$, $1$ & $2.5\times10^{-4}$ & $0.00083$ & n/a & $(1.25,2.5]\times10^{-4}$ & \\
+$0.001$, $1$ & $<1.25\times10^{-4}$ & $<0.00042$ & n/a & unstable at any tested $dt$ & \\
+$1$, $0.5$ / $0.1$ / $0.01$ & $>8\times10^{-3}$ & n/a & n/a & no crash & sub-axis \\
+$0.001$, $0.018$ & $2\times10^{-3}$ & $0.0067$ & $0.278$ & $[1,2]\times10^{-3}$ & air--water \\
+$0.8$, $0.1$ & $>8\times10^{-3}$ & n/a & n/a & no crash & arm D \\
+$0.001$, $0.1$ & $4\times10^{-3}$ & n/a & n/a & $(2,4]\times10^{-3}$ & discriminator \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{case4_capwave/reference/case4_contrast_ceiling_map.pdf}
+\caption{Documentation-only stability-ceiling map of the contrast
+scan: first-crash $dt_{\mathrm{crit}}$ against the light-phase
+kinematic viscosity ratio $\nu_r = \mu_r/\rho_r$ (log--log). Blue:
+the matched-viscosity density ladder; red: the viscosity-contrast
+arms (the discriminator arm A1 in bold); gray: the matched-density
+viscosity sub-axis, stable through its top rung. Bars are measured
+brackets (last stable rung, first crash); arrows are open bounds
+(no crash within the tested rungs); the $(0.001,1)$ arm is unstable
+at every tested $dt$. Shaded band: the single-$C$ scaling
+$dt_{\mathrm{crit}} = C/\nu_r$ with $C \in [1.6\times10^{-2},
+4\times10^{-2}]$. Two readings: at matched $\nu_r = 100$ the
+ladder arm $(0.01,1)$ and the discriminator arm A1 sit about
+$20\times$ apart, so $\nu_r$ alone does not collapse the ceiling,
+while the pair at $\nu_r \approx 18$--$20$ (the $(0.05,1)$ arm and
+the air--water endpoint) collapses within its brackets; and the
+ladder pins $C = dt_{\mathrm{crit}}\,\nu_r$ to $1.1\times10^{-2}$
+to $4\times10^{-2}$ while A1 alone reaches $0.2$--$0.4$: the
+superlinear $\mu$-stabilization (early-guard crash class).}
+\label{fig:case4-ceiling-map}
+\end{figure}
+
+\paragraph{Pre-registered verdict.} $R = (dt_{\mathrm{crit}}\omega_0)
+(\rho_r = 0.001) / (dt_{\mathrm{crit}}\omega_0)(\rho_r = 0.8)$. The
+anchor did not crash within the bracket, and the refinement stage ran
+it stable through $dt = 1.6\times10^{-2}$, so the denominator is
+lower-bounded ($>0.037$); the numerator is $<8.4\times10^{-4}$ and, with
+the emergency probe, $<4.2\times10^{-4}$. Hence $R < 0.023$
+(conservatively; $<0.012$ with the emergency probe), more than
+$10\times$ inside the pre-registered STRONG band ($R < 0.25$):
+\emph{strong structural degradation of the stability ceiling with density
+contrast at matched viscosity}. The viscosity sub-axis is flat at matched
+density; the degradation is density-driven, and since the CH pair is
+density-independent ($s_c$ carries no $\rho_r$), it is NS-side by
+construction. The emergency probes fired at the two extreme arms:
+$\rho_r = 0.01$ passes at $dt = 1.25\times10^{-4}$ (needs finer $dt$),
+while $\rho_r = 0.001$ crashes at $1.25\times10^{-4}$ as well:
+\emph{unstable at any tested $dt$}.
+
+\paragraph{Exclusions and caveats.} The matched-viscosity ladder crashes
+at advective CFL numbers $0.009$--$0.022$, far below any explicit
+advection limit: the ceiling is not wave-CFL. The air--water endpoint
+is different: its measured $u_{\max} \approx 4.3$ matches the light-phase
+velocity amplification scale $a_0\,\omega_0\,(\mu_h/\mu_l) \approx 4.7$,
+and its crash sits at CFL $\approx 0.28$, so the endpoint ceiling is
+plausibly advective-CFL-mixed rather than purely structural. The
+structural verdict rests on the matched-viscosity ladder, which is CFL
+clean. Crashes abort early ($t \approx 0.5$--$1.5$ of $11.7$) with
+$u_{\max}$ the first non-finite quantity (the solver's diagnostic
+guard), consistent with an NS-side linear instability.
+
+\paragraph{A scaling hypothesis for the eigenvalue analysis.} The
+entire table is consistent, within the factor-2 bracket resolution,
+with a single scaling $dt_{\mathrm{crit}} \propto \rho_r/\mu_r$, i.e.\
+a ceiling set by the \emph{light-phase kinematic viscosity} type
+limit $\nu_l \propto \mu_r/\rho_r$: the measured ratios
+$dt_{\mathrm{crit}}(0.5)/dt_{\mathrm{crit}}(0.25) = 2.0$ and
+$dt_{\mathrm{crit}}(0.1)/dt_{\mathrm{crit}}(0.05) = 2.0$ match the
+$\rho_r$ predictions exactly; the anchor's non-crash at $8\times10^{-3}$
+matches the predicted $dt_{\mathrm{crit}}(0.8) \approx 1.3\times10^{-2}$;
+the flat sub-axis and the $\ge16\times$ stabilization of the endpoint
+over the matched-viscosity extreme arm match the $\mu_r$ prediction
+within brackets. Two predictions are already retrodictions: the
+matched-viscosity extreme arm's threshold sits at $\sim1.6$--$4\times
+10^{-5}$ on the scaling, below every tested $dt$, consistent with its
+crash at $1.25\times10^{-4}$; and the endpoint's measured ceiling lands
+inside the scaling's proportionality band ($C = dt_{\mathrm{crit}}
+\mu_r/\rho_r = 3.6\times10^{-2}$ against $C \in [1.6, 4]\times10^{-2}$
+from the matched-viscosity ladder). This was a hypothesis until the
+pre-registered discriminator stage ran it to ground, in two legs.
+\emph{Leg 1, the $(0.001,\,0.1)$ arm:} it passed its entire bracket
+through the top rung $dt = 2\times10^{-3}$ without a crash, so its
+ceiling lies at least $5\times$ above the scaling's predicted band
+$[1.6\times10^{-4},\,4\times10^{-4}]$ and at least $16\times$ above
+the density-only reading: the pre-registered \emph{superlinear
+$\mu$-stabilization} finding. A modest viscosity contrast stabilizes
+the extreme density arm far beyond what the light-phase
+$\nu_l \propto \mu_r/\rho_r$ limit encodes. The refinement stage then
+located this ceiling: a crash at $dt = 4\times10^{-3}$, early and of
+the same diagnostic-guard class as the matched-viscosity crashes
+($t_{\mathrm{crash}}/t_{\mathrm{tot}} = 0.043$, $u_{\max}$ the first
+non-finite quantity), pinning the ceiling to $(2,4]\times10^{-3}$ and
+$C$ to $(0.2,\,0.4]$: the stabilization is quantitative at
+$5$--$10\times$ the scaling band. \emph{Leg 2,
+geometric-mean bisections} at the $(0.5,1)$, $(0.25,1)$, $(0.1,1)$,
+$(0.05,1)$ and $(0.01,1)$ arms sharpen the scan's factor-2 brackets to
+$\sqrt{2}$: the $2.828\times10^{-3}$ rung is stable at $\rho_r = 0.25$
+and $0.1$, the $5.657\times10^{-3}$ rung is stable at $0.5$, while
+$1.414\times10^{-3}$ crashes at $0.05$ and
+$1.768\times10^{-4}$ crashes at $0.01$, pinning the thresholds to
+$(5.66,8]$, $(2.83,4]$, $(2.83,4]$, $(1,1.41]$ (all $\times10^{-3}$)
+and $(1.25,1.77]\times10^{-4}$. In $C = dt_{\mathrm{crit}}\mu_r/\rho_r$
+units the pins read $(1.13,1.6]$, $(1.13,1.6]$, $(2.83,4]$,
+$(2.0,2.83]$ and $(1.25,1.77]$, all $\times10^{-2}$, for $\rho_r =
+0.5$, $0.25$, $0.1$, $0.05$, $0.01$. They are disjoint across the
+$0.25\to0.1$, $0.1\to0.05$ and $0.05\to0.01$ steps, so $C$ is not a
+constant: it peaks at $\rho_r = 0.1$ (proven against its neighbors)
+and falls by more than $1.6\times$
+into the $0.25$--$0.5$ dip and toward $\rho_r = 0.01$. The anchor
+extension adds a second elevation at the far end: stable at
+$dt = 1.6\times10^{-2}$, past the scaling's point prediction
+$\approx1.3\times10^{-2}$ (though inside its $C$ band), it pins
+$C(0.8) > 2.0\times10^{-2}$, above the dip, and the $0.5\to0.8$
+threshold ratio exceeds $2.0$ against the scaling's predicted $1.6$;
+whether $C(0.8)$ rises past the $0.1$ peak is unresolved (both bounds
+are open). The coarse-end
+proportionality fails outright: the $0.25$ and $0.1$ thresholds
+overlap (ratio within $[0.7,1.4]$ against the scaling's $2.5$); the
+ceiling saturates there instead of scaling. Two retrodictions survive
+the sharpening exactly: the $0.1 \to 0.05$ ratio is pinned
+$\ge 2.0$, its predicted value, and the $0.5$ and $0.25$ pins
+coincide, so that step is consistent with its predicted ratio $2.0$,
+the only stretch of the ladder where the $\rho_r$ scaling still
+holds. What survives of the hypothesis is
+its measurement core, the density-driven NS-side degradation of the
+ceiling (the STRONG verdict, a fixed-$\mu_r$ result, untouched); what
+falls is the single-constant $\rho_r/\mu_r$ scaling and the design
+prescription built on it: treating the light-phase viscous family
+implicitly would buy at most the scaling's predicted stability, which
+the discriminator arm already exceeds by $5$--$10\times$ under
+the current semi-implicit scheme, whose implicit operators are
+contrast-blind: the implicit wall-normal solve carries only the
+reference-phase viscosity on time-invariant matrices, and every
+$\rho_r$- and $\mu_r$-carrying term marches on the explicit side.
+The binding stability constraint is the density contrast at matched
+viscosity.
+
+\paragraph{Accuracy at contrast.} Damping-fit ratios at
+$dt = 5\times10^{-4}$ against the per-arm oracle:
+$0.914$ ($\rho_r = 0.8$), $0.882$ ($0.5$), $0.666$ ($0.25$, one fit
+read flagged cadence-limited), $0.714$ ($0.1$), $0.745$ ($0.05$);
+sub-axis $0.888/0.891/0.993$ ($\mu_r = 0.5/0.1/0.01$); endpoint
+$0.954$; combined arm $0.899$ (against the committed arm-D reference
+$0.896$: a $0.4\%$ cross-check). The two extreme matched-viscosity arms
+cannot run at $5\times10^{-4}$, so no accuracy point exists there; the
+endpoint carries the contrast-1000 accuracy point.
+
+\paragraph{Oracle seeding (case 4).} The combined arm (identical to
+arm D) at $dt = 5\times10^{-4}$: $\omega_0 = 2.31011$,
+damping\_fit\_ratio $0.8991$, amplitude rms $0.126\,a_0$, $M^w_{\mathrm
+{int}}$ drift $2.6\times10^{-4}\%$ per $10t$, volume drift exactly
+zero. Proposed gate for the validation oracle: period primary,
+damping $[0.80, 1.05]$ (arm-D precedent band), ledger gates three
+orders below.
+
+\section{Capability note}
+
+The finest planned case-1 refinement (rung~5 of the ladder) is
+memory-blocked on the campaign hardware: it could not be reproduced at
+the pinned commit even on the largest available card
+($183$\,GB, $155{,}844$\,MiB peak usage by the rung-4 configuration),
+failing with an out-of-memory abort in the wall-normal coefficient
+assembly (\texttt{dc\_p.z}, line 863 at the pinned commit). This is a
+capability statement, not a correctness statement, and is recorded so
+the ladder's endpoint is not mistaken for a converged choice.
+
+\section{Reproducibility notes}
+
+\paragraph{Perturbation removal.} The dead compile-time perturbation
+($\varepsilon = A_P = 0$ at the wall planes, recorded verbatim in the
+source before removal) was removed at the pinned commit \texttt{dd201ab}. The removal is
+verified behaviorally (gate grep zero hits; post-removal smoke run
+bit-identical to the pre-removal smoke) and per-site against the
+pre-removal source: the audited diffs of the two intervening commits
+show that the removal touches only the two dead macros, the dead
+prototype and its single call site, and the dead noise kernel and host
+function, whose only action at the pinned parameters was a
+zero-magnitude addition; all inserted lines are comments (they relabel
+a copy-paste comment on the drop-initialization kernel). The companion
+commit is type hardening plus fail-fast \texttt{int32}-overflow guards
+on the diagnostic reductions, with no numerics change; its guards
+cannot fire on any existing configuration (the largest grid stays a
+factor ${\sim}2$ below the limit). Content hashes of the four touched
+files are recorded and make the eventual repository sync mechanical.
+
+\paragraph{Determinism.} Certified at the pinned commit
+(Section 1.1): byte-identical rerun, plane SHA-256 equality, metrics
+equality, diagnostic files row-for-row. The solver contains no
+seed-dependent randomness after the perturbation removal; the sole
+\texttt{srand}/\texttt{rand} site in the code lived inside the removed
+noise function, confirmed in the audited removal diff.
+
+\paragraph{Commit status at time of writing.} The pinned commit is
+local to the cluster clone; the campaign runs and this document are
+kept uncommitted per the validation freeze until the closing compile
+and commit.
+
+\begin{thebibliography}{1}
+
+\bibitem{prosperetti1981}
+G.~Prosperetti,
+"Free oscillations of drops and bubbles: the initial-value problem",
+Phys.~Fluids \textbf{24}, 1217 (1981),
+\href{https://doi.org/10.1063/1.863956}{doi:10.1063/1.863956}
+
+\bibitem{yue2007}
+P.~Yue, C.~Zhou, and J.~J. Feng,
+\emph{Spontaneous shrinkage of drops and mass conservation in
+phase-field simulations},
+J.~Comput. Phys. \textbf{223} (2007), 1--9,
+\href{https://doi.org/10.1016/j.jcp.2006.11.020}{doi:10.1016/j.jcp.2006.11.020}
+
+\end{thebibliography}
+
+\end{document}
