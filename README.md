@@ -91,3 +91,15 @@ all expected outputs exist, and runs `analysis.py`, which prints each metric
 with PASS/FAIL against the case oracle and the delta vs the reference metrics,
 and writes `metrics.json` + plots into the output directory. Exit code 0 means
 the oracle passed.
+
+The validation suite spans four cases: (1) static sessile drop at `Bo = 0`,
+(2) Young-Laplace equilibrium drop with a generated restart IC (`gen_ic.py`),
+(3) buoyant detachment from the wall, and (4) decaying capillary wave with
+matched/density/viscosity-contrast arms against a Prosperetti oracle. Two
+documents in `validation/` record them: `validation.tex` is the certification
+document (per-case reference solutions, gate tables, what each case certifies
+and does not, plus the regression oracle suite), and `convergence.tex` is the
+research companion with the convergence and long-time evidence behind the
+gates (ladders, dt threshold, dt scan, long-time and contrast runs;
+observations, not gates). Recompile both with two pdflatex passes from
+`validation/` after any change to either document.
