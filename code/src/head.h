@@ -149,10 +149,17 @@ extern float g_v1p2_t;   // current integrate-loop time
 #define s_bar ((float)V2E_SBAR)
 #if V2E_MODE==2
 #define S_V g_v2e_s0   // extern decl lives in the using .cu files
+#define S_V_CH g_v2e_s0
 #elif V2E_MODE==1
-#define S_V s_bar      // SAVS: fixed s_bar in the CH bands (NOT the dt^-1/2 s_c)
+#define S_V s_c        // SAVS: TH band keeps s_c (1/dt carrier, well-conditioned)
+#ifdef V2E_SCH_FROM_SC
+#define S_V_CH s_c     // diagnostic: CH band + g keep s_c (base operator + k0rc1 fix)
+#else
+#define S_V_CH s_bar   // SAVS: CH band + explicit g use the FIXED s_bar
+#endif
 #else
 #define S_V s_c        // BASE: unchanged (bit-identical)
+#define S_V_CH s_c
 #endif
 void setV2E(double *y_h);                       // mod_v2e.cu
 #if V2E_MODE==1

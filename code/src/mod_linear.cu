@@ -424,7 +424,7 @@ static __global__ void LU_ch_k(double2*u,double*LH,double*RH,
  double kx=(PI2/LX)*(double(ix)); 
  double kz=(PI2/LZ)*(double(iz));
  // Related parameters
- float g_c=(-0.5*S_V/float(Cn*Cn));   // LU_ch: base value kept in all modes (low-k regularizer; 1/dt lives on the th-band rhs in this split)
+ float g_c=(-0.5*S_V_CH/float(Cn*Cn));   // LU_ch: SAVS uses fixed s_bar; BASE/S0 unchanged; 1/dt lives on the th-band (S_V) in this split
  //g_c=g_c*(1.0+sqrtf(1.0-((4.0*Pe*Cn*Cn)/(d_im*dt*s_c*s_c))));
  // Factors to multiply the matrices: Bth=fac; Ath=f1;
  double fac=double(g_c);     //Bch

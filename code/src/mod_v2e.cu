@@ -49,7 +49,7 @@ static __global__ void v2e_k0sumP_k(const float *spec,float *out){  // packed (N
   atomicAdd(out,((const float2*)spec)[(size_t)i*NX*NZ].x); }
 static __global__ void v2e_k0c1_k(const float2 *rhs1,double *k0){   // c1 rhs k=0 column -> f64
   int i=blockIdx.x*blockDim.x+threadIdx.x; if(i>=NY) return;
-  k0[i]=(double)rhs1[(size_t)i*2*NX*NZ].x; }
+  k0[i]=(double)rhs1[(size_t)i*NX*NZ].x; }   // packed float2 layout: k=0 of row i at i*NX*NZ
 static __global__ void v2e_c2_k(float *s,const float *c){
   size_t k=(size_t)blockIdx.x*blockDim.x+threadIdx.x; int i=blockIdx.y;
   if(k>=(size_t)2*NXP*NZP||i>=NY) return; size_t h=(size_t)i*2*NXP*NZP+k;
@@ -148,7 +148,7 @@ void v2e_r_init(float2 *c_p){
   float h0=0.0f; CHECK_CUDART(cudaMemcpy(&h0,g_k0f,sizeof(float),cudaMemcpyDeviceToHost));
   double Vdom=(double)LX*(double)LY*(double)LZ;
   double c0c=Vdom*((double)s_bar*(double)s_bar+2.0*(double)s_bar)/4.0+1.0;
-  double r2=V2E_IPSCALE*(double)NX*(double)NZ*(double)h0+c0c;
+  double r2=V2E_IPSCALE*(double)h0+c0c;   // fftForward normalizes by 1/Np: ones_hat k=0 = 1
   g_r=(r2>0.0)?sqrt(r2):0.0; g_r_init=1; return; }
 int v2e_r_inited(void){ return g_r_init; }
 
@@ -216,7 +216,7 @@ void v2e_meter(float2 *ch,float2 *th,float t){
   {dim3 g1((NY+block_size-1)/block_size,1,1);
    v2e_k0sumP_k<<<g1,block_size>>>((const float*)ch,g_k0f);}
   float h0=0.0f; CHECK_CUDART(cudaMemcpy(&h0,g_k0f,sizeof(float),cudaMemcpyDeviceToHost));
-  double mean_c=(double)h0/((double)NY*(double)NX*(double)NZ);  // unnormalized R2C k=0
+  double mean_c=(double)h0/(double)NY;   // normalized R2C: k=0 of a row = row mean
   if(g_v2e_file){
     fprintf(g_v2e_file,"%d %.8e %.10e %.17g %.17g %.8e %.8e %.17g\n",
             g_step,(double)t,E,g_r,g_eta,g_s0h,exch,mean_c);
