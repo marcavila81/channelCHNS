@@ -143,14 +143,21 @@ extern float g_v1p2_t;   // current integrate-loop time
 #ifndef V2E_ENERGY
 #define V2E_ENERGY 0 // energy meter (diag_v2e.txt), compiled in all modes
 #endif
+#ifndef V2E_SBAR
+#define V2E_SBAR 1.0   // SAVS fixed stabilization constant (compile-time)
+#endif
+#define s_bar ((float)V2E_SBAR)
 #if V2E_MODE==2
 #define S_V g_v2e_s0   // extern decl lives in the using .cu files
+#elif V2E_MODE==1
+#define S_V s_bar      // SAVS: fixed s_bar in the CH bands (NOT the dt^-1/2 s_c)
 #else
-#define S_V s_c
+#define S_V s_c        // BASE: unchanged (bit-identical)
 #endif
 void setV2E(double *y_h);                       // mod_v2e.cu
 #if V2E_MODE==1
 extern float2 *g_v2e_rhs1,*g_v2e_c0b,*g_v2e_c1b,*g_v2e_th1;
+extern double *g_v2e_k0rc1;   // device: c1-solve k=0 f64 rhs assembly (SAVS 2nd k0rc)
 float2 *v2e_zbcT(void); float2 *v2e_zbcC(void);
 void v2e_set_rhs1(float2 *rhc); void v2e_stash_fpc(float2 *c_p);
 void v2e_r_init(float2 *c_p); int v2e_r_inited(void);
@@ -228,6 +235,7 @@ void LU_pg(float2 *u,float2 *rhs,double2 bcon,double2 bco2);
 void LU_ch(float2*ch,float2  *th,float2 *ch_BC,float2 *chn_BC);
 void set_jrow_dev(float *jr);   // V1P-CH2: upload per-row Jrow to mod_linear (chain passes)
 void LU_th(float2*th,float2 *rhs,float2 *th_BC,float2 *thn_BC);
+void LU_th_v2e(float2*th,float2 *rhs,float2 *th_BC,float2 *thn_BC,double *k0in);
 void derivy(float2 *grad,float2 *p);
 void derivyy(float2 *grad,float2 *p);
 void rhsux(float2 *rux,float2 *hux,float2 *ux);

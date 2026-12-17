@@ -169,10 +169,11 @@ static void main_int(float2 *p,float2 *g,float2 *ch,vfield u,float2 *ux,
  // copyuxb_k<<<grid,block>>>(u.x,ux);  
 // STEP 7: SOLVE FOR THE AUXILIARY TH VARIABLE
 #if V2E_MODE==1
-// SAVP: two affine solves of the s_c-free CH operator: c1 from the f' rhs
-// (homogeneous BCs), then c0 from the advection rhs (real BCs); the last
-// LU_th call leaves the correct k=0 assembly in k0rc for the k=0 meter
-LU_th(g_v2e_th1, g_v2e_rhs1, v2e_zbcT(), v2e_zbcT());
+// SAVS: two affine solves of the s_bar CH operator: c1 from the g=f'-s_bar*c
+// rhs (homogeneous BCs, its OWN k=0 f64 assembly k0rc1 via LU_th_v2e), then
+// c0 from the advection rhs (real BCs); the last LU_th call leaves the
+// correct k=0 assembly in k0rc for the k=0 meter
+LU_th_v2e(g_v2e_th1, g_v2e_rhs1, v2e_zbcT(), v2e_zbcT(), g_v2e_k0rc1);
 LU_ch(g_v2e_c1b, g_v2e_th1, v2e_zbcC(), v2e_zbcC());
 LU_th(th,rhc,th_BC,thn_BC);
 // STEP 8: SOLVE FOR THE CH VARIABLE

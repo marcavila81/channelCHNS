@@ -131,11 +131,7 @@ static __global__ void calc_vphiCH_k(float *c3K,float *cK){
   // Stopper % index
   if(k>=2*NXP*NZP || i>=NY){return;}  int h=i*(2*NXP*NZP)+k;
   // Read
-#if V2E_MODE==1
-  float c=cK[h];  c3K[h]+=-(1.0f)*c;  return;   // SAVP: f'(c)=c^3-c, no -s_c c
-#else
-  float c=cK[h];  c3K[h]+=-(1.0f+S_V)*c;  return;
-#endif
+  float c=cK[h];  c3K[h]+=-(1.0f+S_V)*c;  return;   // SAVS(mode1): g=f'(c)-s_bar*c; BASE: -(1+s_c)c (bit-identical)
 }// END KERNEL TO COMPUTE c3+=-(1.0+s_c)c................................./
 
 // KERNEL TO COMPUTE 3c^2-1 (padded physical) for the V1'-CH Jrow........./
@@ -235,11 +231,7 @@ static __global__ void wraprhc1_k(float *LapcK,float *cK){
   // Read data
   float Lc=LapcK[h], c=cK[h]; 
   // Compute and save
-#if V2E_MODE==1
-  LapcK[h]=float(Cn)*float(Cn)*Lc;   return;   // SAVP: drop -s_c c
-#else
-  LapcK[h]=float(Cn)*float(Cn)*Lc-S_V*c;   return;
-#endif
+  LapcK[h]=float(Cn)*float(Cn)*Lc-S_V*c;   return;   // SAVS(mode1): -s_bar c; BASE: -s_c c (bit-identical)
 }// END KERNEL TO COMPUTE Cn*Cn*nabla2(c) - s_c*c........................./
 
 

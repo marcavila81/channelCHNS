@@ -838,6 +838,20 @@ void LU_th(float2 *th,float2 *rhs,float2 *th_BC,float2 *thn_BC){
   grid.y=NY;   db2flbuffer<<<grid,block>>>(th,aso); return;
 }// END WRAPPER TO LU SOLUTION OF TH......................................./
 
+// WRAPPER TO LU SOLUTION OF TH WITH EXPLICIT k=0 ASSEMBLY BUFFER (V2-E SAVS).
+// Identical to LU_th except the k=0 rhs column is taken from k0in (k0rc1 for
+// the c1 solve). The BASE path keeps calling LU_th with the global k0rc and is
+// untouched.
+void LU_th_v2e(float2 *th,float2 *rhs,float2 *th_BC,float2 *thn_BC,double *k0in){
+  dim3 block,grid; block.x=block_size; grid.x=(NX*NZ+block.x-1)/block.x;
+  grid.y=NY; mul_LH_k<<<grid,block>>>(arh,LH,rhs);
+  {dim3 g2((NY+block.x-1)/block.x,1,1);
+   wk0rhs_k<<<g2,block>>>(arh,LH,k0in);}
+  write_bconCH(arh,th_BC,thn_BC);
+  grid.y=1;    LU_th_k<<<grid,block>>>(aso,LH,RH,arh,FD);
+  grid.y=NY;   db2flbuffer<<<grid,block>>>(th,aso); return;
+}// END WRAPPER TO LU SOLUTION OF TH (V2E k0in variant).................../
+
 // WRAPPER TO LU SOLUTION OF V............................................./
 void LU_x(float2 *u,float2 *rhs,double2 bcon,double2 bco2){
   // Initialize the dimensions of the grids and blocks
