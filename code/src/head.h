@@ -143,6 +143,10 @@ extern float g_v1p2_t;   // current integrate-loop time
 #ifndef V2E_ENERGY
 #define V2E_ENERGY 0 // energy meter (diag_v2e.txt), compiled in all modes
 #endif
+#ifndef V2E_GBE
+#define V2E_GBE 0   // BASE-lineage discriminator (V2E_MODE=0 only): residue g=f'(c^n)-s_c*c^n
+                 // enters the CH rhs at weight 1.0, NO AB2 extrapolation on it
+#endif
 #ifndef V2E_SBAR
 #define V2E_SBAR 1.0   // SAVS fixed stabilization constant (compile-time)
 #endif

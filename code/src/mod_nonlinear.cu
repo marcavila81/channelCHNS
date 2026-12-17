@@ -413,6 +413,9 @@ static __global__ void padBackward_BC_k(float2 *u,float2 *pad){
 static vfield u_p, d1u_p, d2u_p, d3u_p, dc_p;
 static float2 *aux1, *aux2, *aux3, *auxBC;
 double *k0rc=NULL;
+#if V2E_GBE && V2E_MODE==0
+static float2 *g_gres=0;   // packed spectral: raw Lap[g] of the current step (residue, weight 1.0)
+#endif
 static float2 *c_p, *BC_p;
 static float *wint;   // dedicated scratch for the M_int mass diagnostic (c+1)
 static float *wintw;  // same, dy-weighted: (c+1)*dy_i per cell (M_int_w)
@@ -582,6 +585,30 @@ static void wraprhc(float2 *rc,float2*c,float2 *lc,float2 *nc,float2 *nc_1){
    wraprhc_k<<<grid,block>>>((float*)rc,(float*)c,(float*)lc,
 		             (float*)nc,(float*)nc_1,k0rc); return;
 }// END WRAPPER TO ADD UP THE RHS OF C...................................../
+
+#if V2E_GBE && V2E_MODE==0
+// GBE KERNEL: wraprhc + residue (1/Pe)*Lap[g(c^n)] at weight 1.0 (no AB2)......
+static __global__ void wraprhc_gbe_k(float *rcK,float *cK,float *lcK,
+                                   float *ncK,float *ncK_1,double *k0rc,float *gresK){
+  int k=blockIdx.x*blockDim.x+threadIdx.x;
+  int i=blockIdx.y*blockDim.y+threadIdx.y;
+  if(k>=2*NX*NZ || i>=NY){return;}  int h=i*2*NX*NZ+k;
+  float c=cK[h], lc=lcK[h], nc=ncK[h], nc_1=ncK_1[h], rc;
+  rc=float(1.0/float(dt))*c-float(1.0-d_im)*lc/float(Pe)+0.5*(3*nc-nc_1)
+     +float(1.0/Pe)*gresK[h];
+  if(k==0){k0rc[i]=double(c)/(double)dt-double(1.0-d_im)*double(lc)
+             /(double)Pe+0.5*(3.0*double(nc)-double(nc_1))
+             +double(gresK[h])/(double)Pe;}
+  rcK[h]=rc;   return;
+}// END GBE KERNEL..........................................................
+
+static void wraprhc_gbe(float2 *rc,float2*c,float2 *lc,float2 *nc,float2 *nc_1,float2 *gres){
+   dim3 grid,block; block.x=block_size;
+   grid.x=(2*NX*NZ+block.x-1)/block.x;  grid.y=NY;
+   wraprhc_gbe_k<<<grid,block>>>((float*)rc,(float*)c,(float*)lc,
+		     (float*)nc,(float*)nc_1,k0rc,(float*)gres); return;
+}// END GBE WRAPPER.........................................................
+#endif
 
 // WRAPPER OF ASEMBLE OF RHS.............................................../
 static void wraprhs(float2 *Lap,float2 *nn,float2 *nn_1){
@@ -794,6 +821,9 @@ void init_nonlinear(vfield du,float2 *rhc,float2 *rux,vfield u,float2 *c,
  // V1P-CH2 explicit side: mu -= J(y)*dc at k!=0 (dc_k=c_k there; k=0 bit-identical to base)
  // 25.Compute the Laplacian of Lap[c3-(1.0+s_c)c] save to rhc
  Laplacian(rhc,aux1);
+#if V2E_GBE && V2E_MODE==0
+ copyBuffer(g_gres,rhc);           // GBE: stash raw Lap[g]; added at weight 1.0 in wraprhc_gbe
+#endif
 #if V2E_MODE==1
  v2e_set_rhs1(rhc);                 // SAVP: rhs1=(1/Pe)Lap[f'(c^n)] for the eta split
  v2e_stash_fpc(c_p);               // SAVP: stash f'(c^n) and c^n (physical) for eta
@@ -808,6 +838,8 @@ void init_nonlinear(vfield du,float2 *rhc,float2 *rux,vfield u,float2 *c,
  // 27.Construct the final hc as rhc=-u·nabla(c)+(1/Pe)*rhc
 #if V2E_MODE==1
  copyBuffer(rhc,aux1);             // SAVP: AB2 memory carries the advection only
+#elif V2E_GBE
+ copyBuffer(rhc,aux1);             // GBE: AB2 memory carries the advection only; residue added separately
 #else
  calc_rhc(rhc,aux1);
 #endif
@@ -873,7 +905,11 @@ void nonlinear(vfield u,float2*c,float2*ux,vfield rhs,float2*rhc,float2 *rux
  else{float2 uu; uu.x=0.0; uu.y=0.0;  uniformVec(aux2,uu);}
  // Step 9. Assemble the rhc= c/dt - aux2*(1-d_im)/Pe+0.5*(3*rhc-hc). 
  // Save it to aux3
+#if V2E_GBE && V2E_MODE==0
+ wraprhc_gbe(aux3,c,aux2,rhc,hc,g_gres);
+#else
  wraprhc(aux3,c,aux2,rhc,hc);
+#endif
  // k=0 budget meter (measurement only, mod_meter.cu): gather this step's
  // k=0 strips (c, N_t, N_{t-1}, aux2, assembled rhs, wall BC at t)
  k0_meter_hookA(c,rhc,hc,aux2,aux3,th_BC,ch_BC);
@@ -931,6 +967,9 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&aux2,size_pad));  
   CHECK_CUDART(cudaMalloc(&aux3,size_pad)); 
   CHECK_CUDART(cudaMalloc(&k0rc,NY*sizeof(double)));
+#if V2E_GBE && V2E_MODE==0
+  CHECK_CUDART(cudaMalloc(&g_gres,(size_t)NY*NX*NZ*sizeof(float2)));
+#endif
   CHECK_CUDART(cudaMalloc(&jrowb,NY*sizeof(float)));
   // Allocate auxiliary vectors for the BC's
   size_pad=4*NXP*NZP*sizeof(float2);
@@ -974,6 +1013,9 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(wint);      cudaFree(wintw);    cudaFree(wband);    cudaFree(wones);
     cudaFree(wexL);      cudaFree(wexG);     cudaFree(cmaxd);    cudaFree(cmind);
     cudaFree(wbandB);    cudaFree(wbandT);
+#if V2E_GBE && V2E_MODE==0
+    cudaFree(g_gres);
+#endif
     cudaFree(k0rc); return;
 }// END NONLINEAR DESTROYER............................................../
 
