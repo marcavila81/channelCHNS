@@ -183,6 +183,7 @@ int main(int argc, const char* argv[]){
  // reference operators from the same host matrices the solves use, and open
  // diag_k0.txt in the output directory
  k0_meter_init(y_h,L2_h,R2_h,FD_h,Nme);
+ setV2E(y_h);
  // Initialize the velocity field and the scalar field
  initField(u);  initCh(ch,y_h,th_s); 
  // INTEGRATION+++++++++++++++++++++++++++++++++++++++++++++++

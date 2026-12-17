@@ -129,17 +129,38 @@ extern char OUT[300];   // output directory (trailing slash), default "output/"
 #define Pe (3.0/(1.0*Cn))   // Peclet number following Magaletti
 #define s_c (2.0*Cn*sqrt(Pe/(d_im*dt)))
 // v2e seed (carry-over from v1pch fossil, adjudicated 2026-12-16): J fix +
-// th-band-routed hj block in LU_ch (chain passes OFF by default: base build is
-// numerically base) + read-only PDIAG instrumentation.
-#ifndef V1P2_CHAIN_PASSES
-#define V1P2_CHAIN_PASSES 0 // th-band-routed hj passes in LU_ch (0 = off)
-#endif
+// read-only PDIAG instrumentation. V2-E Stage 2 adds the SAVP/S0 CH stepper.
 #ifndef V1P2_PDIAG
 #define V1P2_PDIAG 0        // paired spectral diagnostic (per-ix norms + J profiles)
 #endif
 #if V1P2_PDIAG
 extern int g_v1p2_step;  // completed main_int calls
 extern float g_v1p2_t;   // current integrate-loop time
+#endif
+#ifndef V2E_MODE
+#define V2E_MODE 0   // 0=BASE (bit-identical to production), 1=SAVP, 2=S0
+#endif
+#ifndef V2E_ENERGY
+#define V2E_ENERGY 0 // energy meter (diag_v2e.txt), compiled in all modes
+#endif
+#if V2E_MODE==2
+#define S_V g_v2e_s0   // extern decl lives in the using .cu files
+#else
+#define S_V s_c
+#endif
+void setV2E(double *y_h);                       // mod_v2e.cu
+#if V2E_MODE==1
+extern float2 *g_v2e_rhs1,*g_v2e_c0b,*g_v2e_c1b,*g_v2e_th1;
+float2 *v2e_zbcT(void); float2 *v2e_zbcC(void);
+void v2e_set_rhs1(float2 *rhc); void v2e_stash_fpc(float2 *c_p);
+void v2e_r_init(float2 *c_p); int v2e_r_inited(void);
+float v2e_combine_eta(float2 *ch,float2 *c0b,float2 *c1b);
+#endif
+#if V2E_MODE==2
+void v2e_s0_update(float2 *c_p); float v2e_s0_host(void);
+#endif
+#if V2E_ENERGY
+void v2e_stash_conv(float2 *aux1); void v2e_meter(float2 *ch,float2 *th,float t);
 #endif
 
 /*++++++++++++++++++++++ ARCHITECTURE PARAMETERS ++++++++++++++++++++++*/

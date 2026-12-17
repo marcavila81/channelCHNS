@@ -1,4 +1,7 @@
 #include"head.h"
+#if V2E_MODE==2
+extern __device__ float g_v2e_s0;
+#endif
 /*+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 // PURPOSE:----------- SUBROUTINES to calculate the nonlinear terms in NSeq
 // AUTHOR: ----------- Daniel Morón Montesdeoca
@@ -128,7 +131,11 @@ static __global__ void calc_vphiCH_k(float *c3K,float *cK){
   // Stopper % index
   if(k>=2*NXP*NZP || i>=NY){return;}  int h=i*(2*NXP*NZP)+k;
   // Read
-  float c=cK[h];  c3K[h]+=-(1.0+s_c)*c;  return; 
+#if V2E_MODE==1
+  float c=cK[h];  c3K[h]+=-(1.0f)*c;  return;   // SAVP: f'(c)=c^3-c, no -s_c c
+#else
+  float c=cK[h];  c3K[h]+=-(1.0f+S_V)*c;  return;
+#endif
 }// END KERNEL TO COMPUTE c3+=-(1.0+s_c)c................................./
 
 // KERNEL TO COMPUTE 3c^2-1 (padded physical) for the V1'-CH Jrow........./
@@ -228,7 +235,11 @@ static __global__ void wraprhc1_k(float *LapcK,float *cK){
   // Read data
   float Lc=LapcK[h], c=cK[h]; 
   // Compute and save
-  LapcK[h]=float(Cn)*float(Cn)*Lc-s_c*c;   return;
+#if V2E_MODE==1
+  LapcK[h]=float(Cn)*float(Cn)*Lc;   return;   // SAVP: drop -s_c c
+#else
+  LapcK[h]=float(Cn)*float(Cn)*Lc-S_V*c;   return;
+#endif
 }// END KERNEL TO COMPUTE Cn*Cn*nabla2(c) - s_c*c........................./
 
 
@@ -783,16 +794,31 @@ void init_nonlinear(vfield du,float2 *rhc,float2 *rux,vfield u,float2 *c,
    for(int i=0;i<NY;i++) fprintf(f,"%.8g%c",jh[i],(i%8==7)?'\n':' ');
    fclose(f); free(jh); } }
 #endif
+#if V2E_MODE==2
+ v2e_s0_update(c_p);   // S0: per-step s0 = max(s_c, 0.5*max|3c^2-1|)
+#endif
  // 24.Add to c3_p += -(1+s_c)*c_p, pass it to spectral
  calc_vphiCH(d3u_p.x,c_p); fftForward(d3u_p.x); padBackward(aux1,d3u_p.x);
  // V1P-CH2 explicit side: mu -= J(y)*dc at k!=0 (dc_k=c_k there; k=0 bit-identical to base)
  // 25.Compute the Laplacian of Lap[c3-(1.0+s_c)c] save to rhc
- Laplacian(rhc,aux1); 
+ Laplacian(rhc,aux1);
+#if V2E_MODE==1
+ v2e_set_rhs1(rhc);                 // SAVP: rhs1=(1/Pe)Lap[f'(c^n)] for the eta split
+ v2e_stash_fpc(c_p);               // SAVP: stash f'(c^n) and c^n (physical) for eta
+ if(!v2e_r_inited()) v2e_r_init(c_p);   // SAVP: r from the IC at startup
+#endif
  // 26.Compute the convective term -u·nabla(c). Save to c3_p & aux1
- calc_conv_CH(d3u_p.x,u_p,dc_p); fftForward(d3u_p.x); 
+ calc_conv_CH(d3u_p.x,u_p,dc_p); fftForward(d3u_p.x);
  padBackward(aux1,d3u_p.x);
+#if V2E_ENERGY
+ v2e_stash_conv(aux1);             // informational exchange term <mu,u.grad c>
+#endif
  // 27.Construct the final hc as rhc=-u·nabla(c)+(1/Pe)*rhc
- calc_rhc(rhc,aux1); 
+#if V2E_MODE==1
+ copyBuffer(rhc,aux1);             // SAVP: AB2 memory carries the advection only
+#else
+ calc_rhc(rhc,aux1);
+#endif
  // NONLINEAR BCON FOR THE CH EQUATIONS.................................
  // 28.Compute the Bcon and save to auxBC
  calc_BC_CH(BC_p,c_p,th_s); fftForwardBC(BC_p); padBackwardBC(auxBC,BC_p);

@@ -77,6 +77,9 @@ void integrate(vfield u,float2 *ch,float Bo,float We,float th_s){
     nonlinear(u,ch,ux,rhs,rhc,rux,p,g,hp,hg,hc,hux,flag,th_BC,ch_BC,ub,Bo,We,th_s);
     // STEP 1.2: Wrapper for the integration
     main_int(p,g,ch,u,ux,rhs,rhc,rux,th_BC,thn_BC,ch_BC,chn_BC,th);
+#if V2E_ENERGY
+    v2e_meter(ch, th, t+dt);
+#endif
 #if V1P2_PDIAG
     if(g_v1p2_step<=12){ pdiag_dump(ch,u,g_v1p2_step,t+dt); }
     g_v1p2_step++;
@@ -164,10 +167,22 @@ static void main_int(float2 *p,float2 *g,float2 *ch,vfield u,float2 *ux,
  // dim3 block,grid; block.x=block_size;
  // block.x=block_size; grid.x=(NY+block.x-1)/block.x; grid.y=1;  
  // copyuxb_k<<<grid,block>>>(u.x,ux);  
- // STEP 7: SOLVE FOR THE AUXILIARY TH VARIABLE
- LU_th(th,rhc,th_BC,thn_BC);   
- // STEP 8: SOLVE FOR THE CH VARIABLE
- LU_ch(ch, th,ch_BC,chn_BC);      
+// STEP 7: SOLVE FOR THE AUXILIARY TH VARIABLE
+#if V2E_MODE==1
+// SAVP: two affine solves of the s_c-free CH operator: c1 from the f' rhs
+// (homogeneous BCs), then c0 from the advection rhs (real BCs); the last
+// LU_th call leaves the correct k=0 assembly in k0rc for the k=0 meter
+LU_th(g_v2e_th1, g_v2e_rhs1, v2e_zbcT(), v2e_zbcT());
+LU_ch(g_v2e_c1b, g_v2e_th1, v2e_zbcC(), v2e_zbcC());
+LU_th(th,rhc,th_BC,thn_BC);
+// STEP 8: SOLVE FOR THE CH VARIABLE
+LU_ch(g_v2e_c0b, th,ch_BC,chn_BC);
+v2e_combine_eta(ch, g_v2e_c0b, g_v2e_c1b);   // ch = c0 + eta*c1, r update
+#else
+LU_th(th,rhc,th_BC,thn_BC);
+// STEP 8: SOLVE FOR THE CH VARIABLE
+LU_ch(ch, th,ch_BC,chn_BC);
+#endif
  // k=0 budget meter (measurement only, mod_meter.cu): gather the solves and
  // the previous-step BCs, log one diag_k0.txt row for this step
  k0_meter_hookB(th,ch,th_BC,thn_BC,ch_BC,chn_BC);

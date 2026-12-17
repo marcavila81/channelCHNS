@@ -1,4 +1,7 @@
 #include"head.h"
+#if V2E_MODE==2
+extern __device__ float g_v2e_s0;
+#endif
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 // PURPOSE:----------- SUBROUTINES to solve systems of equations 
 // AUTHOR: ----------- Daniel Morón Montesdeoca
@@ -264,10 +267,16 @@ static __global__ void LU_th_k(double2*u,double*LH,double*RH,
  double kx=(PI2/LX)*(double(ix)); 
  double kz=(PI2/LZ)*(double(iz));
  // Related parameters
- float g_c=(-0.5*s_c/float(Cn*Cn));
+ float g_c=(-0.5*S_V/float(Cn*Cn));   // LU_th: base value kept in all modes (1/dt carrier)
  //g_c = g_c*(1.0+sqrtf(1.0-((4.0*Pe*Cn*Cn)/(d_im*dt*s_c*s_c))));
  // Factors to multiply the matrices: Bth=fac; Ath=f1;
- double fac=-double(d_im/Pe)*(double(g_c)*double(Cn*Cn)+double(s_c)); //Bth
+#if V2E_MODE==1
+ // SAVP: th-band keeps the BASE fac (its s_c term carries the 1/dt equivalent
+ // in this rhs-side split; dropping it makes M_th singular at low k)
+ double fac=-double(d_im/Pe)*(double(g_c)*double(Cn*Cn)+double(S_V)); //Bth
+#else
+ double fac=-double(d_im/Pe)*(double(g_c)*double(Cn*Cn)+double(S_V)); //Bth
+#endif
  double f1=double(d_im/Pe)*double(Cn*Cn);                             //Ath 
  // Cth = fac = Bth-Ath*(kx*kx+kz*kz)
  fac-=f1*(kx*kx+kz*kz);
@@ -415,7 +424,7 @@ static __global__ void LU_ch_k(double2*u,double*LH,double*RH,
  double kx=(PI2/LX)*(double(ix)); 
  double kz=(PI2/LZ)*(double(iz));
  // Related parameters
- float g_c=(-0.5*s_c/float(Cn*Cn));
+ float g_c=(-0.5*S_V/float(Cn*Cn));   // LU_ch: base value kept in all modes (low-k regularizer; 1/dt lives on the th-band rhs in this split)
  //g_c=g_c*(1.0+sqrtf(1.0-((4.0*Pe*Cn*Cn)/(d_im*dt*s_c*s_c))));
  // Factors to multiply the matrices: Bth=fac; Ath=f1;
  double fac=double(g_c);     //Bch
@@ -714,9 +723,8 @@ static __global__ void db2flx(float2 *fl,double2 *db){
 
 
 /*+++++++++++++++++++++++++++ INTERNAL FUNCTIONS +++++++++++++++++++++++++*/
-static double *L,*R,*c,*c2,*LH,*RH,*FD; static double2 *arh,*aso,*arx,*asx,*arh2;
-static float *Jrow_dev=0;   // V1P-CH2: per-wall-row Jrow = 3*mean_xz(c^2)-1 (chain passes)
-static float2 *jdb=0,*hjb=0,*hjb_th=0;   // V1P-CH2 chain scratch (packed spectral NY*NX*NZ)
+static double *L,*R,*c,*c2,*LH,*RH,*FD; static double2 *arh,*aso,*arx,*asx;
+static float *Jrow_dev=0;   // per-wall-row Jrow = 3*mean_xz(c^2)-1 (J fix, carried from v1pch)
 static void comp_c(double *c_h,double *L);
 
 
@@ -742,10 +750,6 @@ void setLinear(double *L_h,double *R_h,double *L2h,double *R2h,double*FD_h){
    CHECK_CUDART(cudaMalloc(&aso,NY*NX*NZ*sizeof(double2)));
    CHECK_CUDART(cudaMalloc(&arx,NY*sizeof(double2)));
    CHECK_CUDART(cudaMalloc(&asx,NY*sizeof(double2)));
-   CHECK_CUDART(cudaMalloc(&arh2,NY*NX*NZ*sizeof(double2)));
-   CHECK_CUDART(cudaMalloc(&jdb,NY*NX*NZ*sizeof(float2)));
-   CHECK_CUDART(cudaMalloc(&hjb,NY*NX*NZ*sizeof(float2)));
-   CHECK_CUDART(cudaMalloc(&hjb_th,NY*NX*NZ*sizeof(float2)));
    // CudaMemcpy
 CHECK_CUDART(cudaMemcpy(c,c_h,NY*sizeof(double),cudaMemcpyHostToDevice));
 CHECK_CUDART(cudaMemcpy(c2,c2_h,NY*sizeof(double),cudaMemcpyHostToDevice));
@@ -798,35 +802,8 @@ void set_jrow_dev(float *jr){
 }
 
 
-// KERNEL TO ZERO THE WALL ROWS (i=0 and i=NY-1) of a packed spectral buffer..../
-static __global__ void zero_wall_k(double2 *a){
-  int k=blockIdx.x*blockDim.x+threadIdx.x;
-  int i=blockIdx.y*blockDim.y+threadIdx.y;
-  if(k>=NX*NZ || i>=NY){return;}
-  if(i==0 || i==NY-1){ a[i*NX*NZ+k].x=0.0; a[i*NX*NZ+k].y=0.0; }
-  return;
-}// END KERNEL ZERO WALL ROWS................................................/
 
 
-// KERNEL TO BUILD jd = J[i]*cH AT k!=0 (exactly zero at the k=0 mode)......../
-static __global__ void chain_jd_k(float2 *jd,float2 *cH,float *J){
-  int k=blockIdx.x*blockDim.x+threadIdx.x;
-  int i=blockIdx.y*blockDim.y+threadIdx.y;
-  if(k>=NX*NZ || i>=NY){return;}
-  int h=i*NX*NZ+k;
-  if(k==0){ jd[h].x=0.0f; jd[h].y=0.0f; return; }
-  jd[h].x=float(double(J[i])*double(cH[h].x));
-  jd[h].y=float(double(J[i])*double(cH[h].y)); return;
-}// END KERNEL CHAIN JD...................................................../
-// KERNEL TO ADD (1/Pe)*b TO a (packed spectral; wall rows are overwritten by
-// write_bconCH afterwards, so hj acts on fluctuation rows only)............./
-static __global__ void addpe_k(double2 *a,double2 *b){
-  int k=blockIdx.x*blockDim.x+threadIdx.x;
-  int i=blockIdx.y*blockDim.y+threadIdx.y;
-  if(k>=NX*NZ || i>=NY){return;}
-  int h=i*NX*NZ+k;
-  a[h].x+=double(1.0/Pe)*b[h].x; a[h].y+=double(1.0/Pe)*b[h].y; return;
-}// END KERNEL ADD (1/Pe)..................................................../
 
 
 
@@ -841,22 +818,6 @@ void LU_ch(float2 *cH,float2 *th,float2 *ch_BC,float2 *chn_BC){
   grid.y=1;    LU_ch_k<<<grid,block>>>(aso,LH,RH,arh,FD);
   // Call the kernel to copy a double to a float
   grid.y=NY;   db2flbuffer<<<grid,block>>>(cH,aso);
-  // V1P-CH2: 4 chain passes at k!=0: hj=(1/Pe)(D2y-k_h^2)(J*dc_new) added to the
-  // c-band rhs, then re-solve (bench two-band chain; wall rows keep BC overrides)
-  for(int p=0;p<V1P2_CHAIN_PASSES;p++){
-    grid.y=NY; chain_jd_k<<<grid,block>>>(jdb,cH,Jrow_dev);        // jd=J*cH at k!=0
-    Laplacian(hjb,jdb);                                          // hjb=(D2y-k_h^2)jd (arh scratch)
-    grid.y=NY; mul_LH_k<<<grid,block>>>(arh2,LH,hjb);            // tp = LH*hjb
-    grid.y=NY; zero_wall_k<<<grid,block>>>(arh2);                 // perturbation: zero wall rows
-    grid.y=1;  LU_th_k<<<grid,block>>>(aso,LH,RH,arh2,FD);      // th-band solve on tp
-    grid.y=NY; db2flbuffer<<<grid,block>>>(hjb_th,aso);         // hjb_th = ub_th^-1 * tp
-    grid.y=NY; mul_LH_k<<<grid,block>>>(arh,LH,th);              // base c-rhs assembly
-    grid.y=NY; mul_LH_k<<<grid,block>>>(arh2,LH,hjb_th);         // LH*hjb_th
-    grid.y=NY; addpe_k<<<grid,block>>>(arh,arh2);                  // arh += (1/Pe)*LH*hjb_th
-    write_bconCH(arh,ch_BC,chn_BC);
-    grid.y=1;  LU_ch_k<<<grid,block>>>(aso,LH,RH,arh,FD);
-    grid.y=NY; db2flbuffer<<<grid,block>>>(cH,aso);
-  }
   return;
 }// END WRAPPER TO LU SOLUTION OF CH......................................./
 
@@ -935,7 +896,6 @@ void rhsux(float2 *rux,float2 *hux,float2 *ux){
 void LinearDestroy(void){
  cudaFree(L);cudaFree(R);cudaFree(c);cudaFree(c2);cudaFree(LH);cudaFree(RH);cudaFree(Jrow_dev);
  cudaFree(arh);cudaFree(aso);cudaFree(asx);cudaFree(arx);cudaFree(FD);
- cudaFree(arh2);cudaFree(jdb);cudaFree(hjb);cudaFree(hjb_th);
  return;
 }// END DESTROYER OF LU..................................................../
 
