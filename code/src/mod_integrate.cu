@@ -1,4 +1,7 @@
 #include"head.h"
+#if V1P2_PDIAG
+static void pdiag_dump(float2 *ch, vfield u, int step, float tt);
+#endif
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 // PURPOSE:----------- SUBROUTINES to calculate functions to integrate
 // AUTHOR: ----------- Daniel Morón Montesdeoca
@@ -68,9 +71,16 @@ void integrate(vfield u,float2 *ch,float Bo,float We,float th_s){
     // STEP 1.0.3: If needed prepare the output to plot the plane
     if(t_pln/dt_pln>=1){flag[2]=t;t_pln=0.0;}
     // STEP 1.1: Compute the rhs save to u! (inside u also update ub)
+#if V1P2_PDIAG
+    g_v1p2_t=t;
+#endif
     nonlinear(u,ch,ux,rhs,rhc,rux,p,g,hp,hg,hc,hux,flag,th_BC,ch_BC,ub,Bo,We,th_s);
     // STEP 1.2: Wrapper for the integration
-    main_int(p,g,ch,u,ux,rhs,rhc,rux,th_BC,thn_BC,ch_BC,chn_BC,th);    
+    main_int(p,g,ch,u,ux,rhs,rhc,rux,th_BC,thn_BC,ch_BC,chn_BC,th);
+#if V1P2_PDIAG
+    if(g_v1p2_step<=12){ pdiag_dump(ch,u,g_v1p2_step,t+dt); }
+    g_v1p2_step++;
+#endif 
     // STEP 1.3: new time step
     t+=dt; t_mp+=dt; t_rms+=dt; t_bin+=dt; t_pln+=dt;
     flag[0]=0.0; flag[1]=0.0;  flag[2]=0.0;
@@ -99,6 +109,39 @@ void integrate(vfield u,float2 *ch,float Bo,float We,float th_s){
 }// END MAIN FUNCTION TO INTEGRATE........................................./
 
 
+
+
+#if V1P2_PDIAG
+int g_v1p2_step=0; float g_v1p2_t=0.0f;
+// PER-IX SPECTRAL NORMS of c and |u|^2 (packed spectral, sum over kz per ix)...../
+static void pdiag_dump(float2 *ch, vfield u, int step, float tt){
+  static float2 *hbuf=0,*hpbuf=0,*dscr=0;
+  size_t psz=(size_t)NY*NX*NZ, dsz=(size_t)NY*NXP*NZP;
+  if(!hbuf){ hbuf=(float2*)malloc(psz*sizeof(float2)); hpbuf=(float2*)malloc(dsz*sizeof(float2));
+             CHECK_CUDART(cudaMalloc(&dscr,dsz*sizeof(float2))); }
+  char fn[600]; sprintf(fn,"%spdiag_spec.txt",OUT); FILE *f=fopen(fn,"a");
+  fprintf(f,"# step %d t %.6g\n",step,tt);
+  double *sc=(double*)calloc(NX,sizeof(double));  double *su=(double*)calloc(NX,sizeof(double));
+  double *scd=(double*)calloc(NXP,sizeof(double)); double *sud=(double*)calloc(NXP,sizeof(double));
+  CHECK_CUDART(cudaMemcpy(hbuf,ch,psz*sizeof(float2),cudaMemcpyDeviceToHost));
+  for(size_t i=0;i<NY;i++) for(int ix=0;ix<NX;ix++){ size_t b=(size_t)i*NX*NZ+(size_t)ix*NZ;
+    for(int iz=0;iz<NZ;iz++){ float2 v=hbuf[b+iz]; sc[ix]+=(double)v.x*v.x+(double)v.y*v.y; } }
+  float2 *comps[3]={u.x,u.y,u.z};
+  for(int c=0;c<3;c++){ CHECK_CUDART(cudaMemcpy(hbuf,comps[c],psz*sizeof(float2),cudaMemcpyDeviceToHost));
+    for(size_t i=0;i<NY;i++) for(int ix=0;ix<NX;ix++){ size_t b=(size_t)i*NX*NZ+(size_t)ix*NZ;
+      for(int iz=0;iz<NZ;iz++){ float2 v=hbuf[b+iz]; su[ix]+=(double)v.x*v.x+(double)v.y*v.y; } } }
+  for(int ix=0;ix<NX;ix++) fprintf(f,"P %d %.10g %.10g\n",ix,sc[ix],su[ix]);
+  // padded (dealias) view: padForward packed->padded, per-ix over NXP
+  padForward(dscr,ch); CHECK_CUDART(cudaMemcpy(hpbuf,dscr,dsz*sizeof(float2),cudaMemcpyDeviceToHost));
+  for(size_t i=0;i<NY;i++) for(int ix=0;ix<NXP;ix++){ size_t b=(size_t)i*NXP*NZP+(size_t)ix*NZP;
+    for(int iz=0;iz<NZP;iz++){ float2 v=hpbuf[b+iz]; scd[ix]+=(double)v.x*v.x+(double)v.y*v.y; } }
+  for(int c=0;c<3;c++){ padForward(dscr,comps[c]); CHECK_CUDART(cudaMemcpy(hpbuf,dscr,dsz*sizeof(float2),cudaMemcpyDeviceToHost));
+    for(size_t i=0;i<NY;i++) for(int ix=0;ix<NXP;ix++){ size_t b=(size_t)i*NXP*NZP+(size_t)ix*NZP;
+      for(int iz=0;iz<NZP;iz++){ float2 v=hpbuf[b+iz]; sud[ix]+=(double)v.x*v.x+(double)v.y*v.y; } } }
+  for(int ix=0;ix<NXP;ix++) fprintf(f,"D %d %.10g %.10g\n",ix,scd[ix],sud[ix]);
+  fclose(f); free(sc); free(su); free(scd); free(sud); return;
+}
+#endif
 
 /*+++++++++++++++++++++ WRAPPER OF INTEGRATION FUNCTION ++++++++++++++++++*/
 // FUNCTION TO PERFORM THE INTEGRATION...................................../

@@ -128,6 +128,19 @@ extern char OUT[300];   // output directory (trailing slash), default "output/"
 /*+++++++++++++++++++++++++ DERIVED PARAMETERS ++++++++++++++++++++++++*/
 #define Pe (3.0/(1.0*Cn))   // Peclet number following Magaletti
 #define s_c (2.0*Cn*sqrt(Pe/(d_im*dt)))
+// v2e seed (carry-over from v1pch fossil, adjudicated 2026-12-16): J fix +
+// th-band-routed hj block in LU_ch (chain passes OFF by default: base build is
+// numerically base) + read-only PDIAG instrumentation.
+#ifndef V1P2_CHAIN_PASSES
+#define V1P2_CHAIN_PASSES 0 // th-band-routed hj passes in LU_ch (0 = off)
+#endif
+#ifndef V1P2_PDIAG
+#define V1P2_PDIAG 0        // paired spectral diagnostic (per-ix norms + J profiles)
+#endif
+#if V1P2_PDIAG
+extern int g_v1p2_step;  // completed main_int calls
+extern float g_v1p2_t;   // current integrate-loop time
+#endif
 
 /*++++++++++++++++++++++ ARCHITECTURE PARAMETERS ++++++++++++++++++++++*/
 // Prepare block dimensions
@@ -192,6 +205,7 @@ void LU_v(float2 *u, float2 *rhs,double2 bcon,double2 bco2);
 void LU_x(float2 *rux,float2 *ux,double2 bcon,double2 bco2);
 void LU_pg(float2 *u,float2 *rhs,double2 bcon,double2 bco2);
 void LU_ch(float2*ch,float2  *th,float2 *ch_BC,float2 *chn_BC);
+void set_jrow_dev(float *jr);   // V1P-CH2: upload per-row Jrow to mod_linear (chain passes)
 void LU_th(float2*th,float2 *rhs,float2 *th_BC,float2 *thn_BC);
 void derivy(float2 *grad,float2 *p);
 void derivyy(float2 *grad,float2 *p);

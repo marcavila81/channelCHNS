@@ -131,6 +131,22 @@ static __global__ void calc_vphiCH_k(float *c3K,float *cK){
   float c=cK[h];  c3K[h]+=-(1.0+s_c)*c;  return; 
 }// END KERNEL TO COMPUTE c3+=-(1.0+s_c)c................................./
 
+// KERNEL TO COMPUTE 3c^2-1 (padded physical) for the V1'-CH Jrow........./
+static __global__ void calc_jrow_k(float *oK,float *cK){
+  int k=blockIdx.x*blockDim.x+threadIdx.x;
+  int i=blockIdx.y*blockDim.y+threadIdx.y;
+  if(k>=2*NXP*NZP || i>=NY){return;}  int h=i*(2*NXP*NZP)+k;
+  float c=cK[h]; oK[h]=3.0f*c*c-1.0f; return;
+}// END KERNEL TO COMPUTE 3c^2-1........................................./
+
+// KERNEL TO EXTRACT Jrow[i]=F[i,k=0].x after fftForward = mean of 3c^2-1 = 3*mean_xz(c^2)-1/
+static __global__ void extract_jrow_k(float *J,float2 *F){
+  int i=blockIdx.x*blockDim.x+threadIdx.x;
+  if(i>=NY){return;}
+  J[i]=F[i*NXP*NZP].x; return;  // mean of 3c^2-1 = 3*mean_xz(c^2)-1 (calc_jrow already applied 3c^2-1)
+}// END KERNEL TO EXTRACT JROW.........................................../
+
+
 // KERNEL TO COMPUTE -u·nabla(c)........................................../
 static __global__ void calc_conv_CH_k(float *uNc,float *uKx,float *uKy,  
 		float *uKz,float *dcKx,float *dcKy,float *dcKz){
@@ -399,6 +415,7 @@ static float *wint;   // dedicated scratch for the M_int mass diagnostic (c+1)
 static float *wintw;  // same, dy-weighted: (c+1)*dy_i per cell (M_int_w)
 static float *wband;  // same, dy-weighted, interior band 0.5<y<LY-0.5 only (M_int_w_int)
 static float *wones;  // ones vector for signed cublasSdot reductions
+static float *jrowb=0;   // V1P-CH2: per-wall-row Jrow buffer
 static float *wexL;   // scratch: max(c-1,0) per physical cell (liquid excess sum S_liq_ex)
 static float *wexG;   // scratch: max(-1-c,0) per physical cell (gas excess sum S_gas_ex)
 static float *wbandB; // scratch: (c+1)*dy in the bottom wall band y<=0.5 (M_int_w_bot)
@@ -480,6 +497,21 @@ static void calc_c3(float2 *c3_p,float2 *c){
     // Call kernel
     calc_c3_k<<<grid,block>>>((float *)c3_p,(float *)c); return;
 }// END WRAPPER TO CALCULATE c3............................................/
+
+// WRAPPER TO COMPUTE 3c^2-1 (padded physical).............................../
+static void calc_jrow(float2 *scr,float2 *c){
+    dim3 grid,block; block.x=block_size;
+    grid.x=(2*NXP*NZP+block.x-1)/block.x; grid.y=NY;
+    calc_jrow_k<<<grid,block>>>((float*)scr,(float*)c); return;
+}// END WRAPPER TO COMPUTE 3c^2-1.........................................../
+
+// WRAPPER TO EXTRACT Jrow[NY] from the k=0 mode after fftForward.........../
+static void extract_jrow(float *J,float2 *F){
+    dim3 grid,block; block.x=block_size;
+    grid.x=(NY+block.x-1)/block.x; grid.y=1;
+    extract_jrow_k<<<grid,block>>>(J,F); return;
+}// END WRAPPER TO EXTRACT JROW............................................/
+
 
 // WRAPPER TO CALCULATE c3+=-(1.0+s_c)*c.................................../
 static void calc_vphiCH(float2 *c3_p,float2 *c){
@@ -741,8 +773,19 @@ void init_nonlinear(vfield du,float2 *rhc,float2 *rux,vfield u,float2 *c,
  // block.x=block_size; grid.x=(NY+block.x-1)/block.x; grid.y=1;
  // copyux_k<<<grid,block>>>(rux,du.x,u.x,ux);  
  // NONLINEAR TERM OF THE CH EQUATION···································
+ // V1P-CH2: Jrow[i] = 3*mean_xz(c^2)-1 per wall row (k=0 mode of 3c^2-1);
+ // uploaded to mod_linear for the implicit chain passes in LU_ch
+ calc_jrow(d3u_p.y,c_p); fftForward(d3u_p.y); extract_jrow(jrowb,d3u_p.y); set_jrow_dev(jrowb);
+#if V1P2_PDIAG
+ { if(g_v1p2_step==0||g_v1p2_step==1||g_v1p2_step==3||g_v1p2_step==7){ char fn[600]; sprintf(fn,"%spdiag_j.txt",OUT); FILE*f=fopen(fn,"a");
+   float *jh=(float*)malloc(NY*sizeof(float)); CHECK_CUDART(cudaMemcpy(jh,jrowb,NY*sizeof(float),cudaMemcpyDeviceToHost));
+   fprintf(f,"# step %d t %.6g J(y):\n",g_v1p2_step,(double)g_v1p2_t);
+   for(int i=0;i<NY;i++) fprintf(f,"%.8g%c",jh[i],(i%8==7)?'\n':' ');
+   fclose(f); free(jh); } }
+#endif
  // 24.Add to c3_p += -(1+s_c)*c_p, pass it to spectral
  calc_vphiCH(d3u_p.x,c_p); fftForward(d3u_p.x); padBackward(aux1,d3u_p.x);
+ // V1P-CH2 explicit side: mu -= J(y)*dc at k!=0 (dc_k=c_k there; k=0 bit-identical to base)
  // 25.Compute the Laplacian of Lap[c3-(1.0+s_c)c] save to rhc
  Laplacian(rhc,aux1); 
  // 26.Compute the convective term -u·nabla(c). Save to c3_p & aux1
@@ -870,6 +913,7 @@ void setNonlinear(double *y_h){
   CHECK_CUDART(cudaMalloc(&aux2,size_pad));  
   CHECK_CUDART(cudaMalloc(&aux3,size_pad)); 
   CHECK_CUDART(cudaMalloc(&k0rc,NY*sizeof(double)));
+  CHECK_CUDART(cudaMalloc(&jrowb,NY*sizeof(float)));
   // Allocate auxiliary vectors for the BC's
   size_pad=4*NXP*NZP*sizeof(float2);
   CHECK_CUDART(cudaMalloc(&BC_p,size_pad));
@@ -905,7 +949,7 @@ void NonDestroy(void){   cudaFree(aux1);      cudaFree(aux2);
     cudaFree(u_p.x);     cudaFree(u_p.y);     cudaFree(u_p.z);
     cudaFree(d1u_p.x);   cudaFree(d1u_p.y);   cudaFree(d1u_p.z);
     cudaFree(d2u_p.x);   cudaFree(d2u_p.y);   cudaFree(d2u_p.z); 
-    cudaFree(d3u_p.x);   cudaFree(d3u_p.y);   cudaFree(d3u_p.z);
+    cudaFree(d3u_p.x);   cudaFree(d3u_p.y);   cudaFree(d3u_p.z);   cudaFree(jrowb);
     cudaFree(dc_p.x);    cudaFree(dc_p.y);    cudaFree(dc_p.z);
     cudaFree(c_p);       cudaFree(aux3);      cudaFree(y);
     cudaFree(BC_p);      cudaFree(auxBC);     cudaFree(c_pln);
