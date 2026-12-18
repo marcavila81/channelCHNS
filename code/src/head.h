@@ -147,6 +147,10 @@ extern float g_v1p2_t;   // current integrate-loop time
 #define V2E_GBE 0   // BASE-lineage discriminator (V2E_MODE=0 only): residue g=f'(c^n)-s_c*c^n
                  // enters the CH rhs at weight 1.0, NO AB2 extrapolation on it
 #endif
+#ifndef V2E_RCLIP
+#define V2E_RCLIP 0  // S6B C1 rho-saturation (soft clip) of rho(c) outside |c|<=1, applied
+                 // identically in calcNonlinear_k, calcNL_NSE_Vc_k, calcNL_NSE_dt_k
+#endif
 #ifndef V2E_SBAR
 #define V2E_SBAR 1.0   // SAVS fixed stabilization constant (compile-time)
 #endif

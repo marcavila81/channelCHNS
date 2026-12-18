@@ -2,6 +2,20 @@
 #if V2E_MODE==2
 extern __device__ float g_v2e_s0;
 #endif
+#if V2E_RCLIP
+// S6B C1 rho-saturation (soft clip): saturated (c+1) factor s_sat(c).
+// delta_neg dn = 2*rho_r/(1-rho_r) = distance beyond c=1 where linear rho(c)=0.
+//   |c|<=1 : s_sat = c+1                          (bitwise identical to BASE)
+//   c> 1   : s_sat = 2+dn*(1-exp(-(c-1)/dn))  C1 at c=1; rho -> 0+ monotone, >0
+//   c<-1   : s_sat = -dn*(1-exp( (c+1)/dn))  C1 at c=-1; rho -> 1+rho_r, >0
+__device__ __forceinline__ float v2e_rclip_cp1(float c){
+  const float dn=2.0f*float(rho_r)/(1.0f-float(rho_r));
+  float s=c+1.0f;
+  if(s> 2.0f){return 2.0f+dn*(1.0f-expf(-(s-2.0f)/dn));}
+  if(s< 0.0f){return -dn*(1.0f-expf(s/dn));}
+  return s;
+}
+#endif
 /*+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 // PURPOSE:----------- SUBROUTINES to calculate the nonlinear terms in NSeq
 // AUTHOR: ----------- Daniel Morón Montesdeoca
@@ -33,9 +47,15 @@ static __global__ void calcNonlinear_k(float*uxK,float *uyK,float *uzK,
   // Write Hx, Hy, Hz, HT
   float Hx, Hy, Hz, Mx, My, Mz;
   // Rho factor
+#if V2E_RCLIP
+  float rh_fc=1.0+0.5*(rho_r-1.0)*v2e_rclip_cp1(c);
+  // Buoyancy force! No gravity
+  float buoy =-0.5*(rho_r-1.0)*v2e_rclip_cp1(c)/(float(Fr)*float(Fr));
+#else
   float rh_fc=1.0+0.5*(rho_r-1.0)*(c+1);
   // Buoyancy force! No gravity
   float buoy =-0.5*(rho_r-1.0)*(c+1)/(float(Fr)*float(Fr));
+#endif
   // Factor of the viscosity gradient: d(mu)/dc = 0.5*(mu_r-1)/Re
   // (the mu(c)-Laplacian(u) piece keeps its own factor in calcNL_NSE_Vc_k)
   float dmu_fc=0.5*(mu_r-1.0)/float(Re);
@@ -87,7 +107,11 @@ static __global__ void calcNL_NSE_Vc_k(float *rhxK,float *rhyK,float *rhzK,
   // Read
   float c=cK[h], dvx=LxK[h], dvy=LyK[h], dvz=LzK[h];
   // Parameter of the forcing
+#if V2E_RCLIP
+  float mu_fc=0.5*(mu_r-1.0)*v2e_rclip_cp1(c)/float(Re);
+#else
   float mu_fc=0.5*(mu_r-1.0)*(c+1)/float(Re);
+#endif
   // Compute and save
   rhxK[h]+=mu_fc*dvx;
   rhyK[h]+=mu_fc*dvy;
@@ -105,7 +129,11 @@ static __global__ void calcNL_NSE_dt_k(float *rhxK,float *rhyK,float *rhzK,
   // Read
   float c=cK[h], dvx=dtxK[h], dvy=dtyK[h], dvz=dtzK[h];
   // Parameter of the forcing
+#if V2E_RCLIP
+  float rh_fc=-0.5*(rho_r-1.0)*v2e_rclip_cp1(c);
+#else
   float rh_fc=-0.5*(rho_r-1.0)*(c+1);
+#endif
   // Compute and save
   rhxK[h]+=rh_fc*dvx;
   rhyK[h]+=rh_fc*dvy;
