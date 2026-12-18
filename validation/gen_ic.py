@@ -17,7 +17,7 @@ Layout (mirrors the code exactly):
     x = LX*(ix/NXP - 0.5), z = LZ*(l/(2*NZP-2) - 0.5),
     y_i = LY/2*(2*(1-p_y)*(0.5-0.5*cos(pi*i/(NY-1))) + 2*p_y*i/(NY-1))
     with p_y from --p_y (default 0 = Chebyshev, same as add_drop_k; mirrors
-    mod_compFD.cu; the yl member path below stays hardcoded p_y=0).
+    mod_compFD.cu; honored by BOTH modes via y_nodes() since the p_y extension).
   - fftForward = cuFFT R2C rank-2 over dims {NXP, 2*NZP-2}: only the LAST (z)
     dimension is R2C-halved; the x dimension gets a full complex FFT. numpy:
     F = rfft(fft(A, axis=1), axis=2), then normalize by 1/(NXP*(2*NZP-2)).
@@ -95,8 +95,19 @@ def solve_pinned_s(case_deg, V_lam, sB, r0_code, V_target):
     return s, V
 
 
+def y_nodes(NY, LY, p_y):
+    """Wall-normal node set: the p_y blend from mod_compFD.cu.
+    y_i = (LY/2)*[2*(1-p_y)*(0.5-0.5*cos(pi*i/(NY-1))) + 2*p_y*i/(NY-1)]
+    p_y=0 -> Chebyshev, p_y=1 -> uniform. At p_y=0 this is bit-identical to
+    the historical hardcoded 0.5*LY*(1-cos(pi*i/(NY-1))) (power-of-2 scaling
+    commutes with rounding; the +2*p_y*i/(NY-1) term is exactly +0.0)."""
+    return np.array([0.5 * LY * (2.0 * (1.0 - p_y) * (0.5 - 0.5 * math.cos(math.pi * i / (NY - 1)))
+                                   + 2.0 * p_y * i / (NY - 1))
+                     for i in range(NY)])
+
+
 def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
-        pin_r0=None, V_code_target=None):
+        pin_r0=None, V_code_target=None, p_y=0.0):
     NXP = NX + NX // 2
     NZP = NZ + NZ // 2
     sB = Rad / math.sqrt(Bo)          # lambda in code units
@@ -113,8 +124,10 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
         print(f"member: V={mem['V']:.6f} lam^3 = {V_code:.6f} code^3 (target {V_lam_target:.4f} lam^3); "
               f"h={mem['h']*sB:.4f} r0={mem['r0']*sB:.4f} code")
 
-    # grids (yl member IC: p_y=0 Chebyshev hardcoded; capwave mode honors --p_y)
-    y = np.array([0.5 * LY * (1.0 - math.cos(math.pi * i / (NY - 1))) for i in range(NY)])
+    # grids: wall-normal nodes honor --p_y (blend from mod_compFD.cu, shared with
+    # capwave via y_nodes); member/profile evaluation unchanged, only the
+    # sampling nodes change. At p_y=0 bit-identical to the old hardcoded line.
+    y = y_nodes(NY, LY, p_y)
     ix = np.arange(NXP); x = LX * (ix / NXP - 0.5)
     l = np.arange(2 * NZP - 2); z = LZ * (l / (2 * NZP - 2) - 0.5)
     X, Z = np.meshgrid(x, z, indexing="ij")      # (NXP, 2NZP-2)
@@ -174,7 +187,7 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
             for hL in np.linspace(0, mh_lam, 400):
                 f.write("%.10f %.10f\n" % (r_at_lam(hL) * sB, hL * sB))
     with open(os.path.join(outdir, "case2_ygrid.txt"), "w") as f:
-        f.write("# Chebyshev y values, LY/2*(1-cos(pi*i/(NY-1)))\n")
+        f.write("# y nodes, LY/2*(2*(1-p_y)*(0.5-0.5*cos(pi*i/(NY-1))) + 2*p_y*i/(NY-1)), p_y=%.10g\n" % p_y)
         for i in range(NY):
             f.write("%.10f\n" % y[i])
 
@@ -182,7 +195,7 @@ def gen(NY, NX, NZ, LX, LY, LZ, Cn, case_deg, Bo, Rad, V_lam_target, outdir,
     print(f"wrote {outdir}/ch_s.bin ux_s.bin uy_s.bin uz_s.bin case2_yl_profile.txt case2_ygrid.txt")
     print(f"sha256(ch_s.bin) = {sha}")
     info = {"sha256_ch_s": sha, "V_code": V_code, "sB": sB, "member_V_lam": mem["V"],
-            "h_code": mh_code, "r0_code": r0_code}
+            "h_code": mh_code, "r0_code": r0_code, "p_y": p_y}
     if pin_r0 is not None:
         info["pin_r0"] = pin_r0
         info["scale_s"] = s
@@ -204,10 +217,8 @@ def gen_capwave(NY, NX, NZ, LX, LY, LZ, Cn, a, y0, light, outdir, p_y=0.0):
     w = math.sqrt(2.0) * Cn
 
     # grids: identical conventions to gen() (mirror the code exactly);
-    # wall-normal nodes use the p_y blend from mod_compFD.cu (p_y=0 -> Chebyshev)
-    y = np.array([0.5 * LY * (2.0 * (1.0 - p_y) * (0.5 - 0.5 * math.cos(math.pi * i / (NY - 1)))
-                               + 2.0 * p_y * i / (NY - 1))
-                  for i in range(NY)])
+    # wall-normal nodes: the p_y blend from mod_compFD.cu, shared via y_nodes()
+    y = y_nodes(NY, LY, p_y)
     ix = np.arange(NXP)
     x = LX * (ix / NXP - 0.5)
     eta = y0 + a * np.cos(k * x)                    # interface height (NXP,)
@@ -297,7 +308,8 @@ def main():
                          "(default above = RT-stable for rho_r < 1)")
     ap.add_argument("--p_y", type=float, default=0.0,
                     help="wall-normal grid blend: 0=Chebyshev (default, production), "
-                         "1=uniform; must match the solver's -Dp_y build flag")
+                         "1=uniform; honored by BOTH modes; must match the solver's "
+                         "-Dp_y build flag")
     ap.add_argument("--outdir", required=True)
     a = ap.parse_args()
     if a.mode == "capwave":
@@ -309,7 +321,7 @@ def main():
     else:
         info = gen(a.NY, a.NX, a.NZ, a.LX, a.LY, a.LZ, a.Cn, a.th_s, a.Bo, a.Rad,
                    a.V_lam, a.outdir,
-                   pin_r0=a.pin_r0, V_code_target=a.V_code)
+                   pin_r0=a.pin_r0, V_code_target=a.V_code, p_y=a.p_y)
     with open(os.path.join(a.outdir, "ic_info.json"), "w") as f:
         json.dump(info, f, indent=2)
 
