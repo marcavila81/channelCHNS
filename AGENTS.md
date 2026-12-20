@@ -85,5 +85,38 @@ in force. Where it is silent, the rules above stand.
 - Raw numbers over adjectives; every verdict re-derivable from the report
   alone. English, plain, flag uncertainty.
 
+### Block communication protocol v2 — BCP-2 (added 2026-12-20)
+- Every block/patch from Vibe carries a header
+  `VER <ID> v<N> — <date> <time> Europe/Berlin — supersedes: <list|none>` and a
+  matching `END VER <ID> v<N>` line. Marc pastes only the block whose VER line
+  matches the authoritative version named in Vibe's prose; never an earlier
+  version.
+- On receiving a block, the session echoes the VER line verbatim before any
+  action, and repeats it in every STOP report and stamped report. An
+  unversioned block (absent a PATCH applicability declaration) is answered
+  with: "UNVERSIONED BLOCK — request versioned reissue before proceeding."
+- Before launching any driver the session prints the execution fingerprint:
+  deadline value, kill-semantics keyword, stamp strings verbatim, queue item
+  count, report and log paths. It launches only after the fingerprint is in
+  the report.
+- STOP questions use the header: VER echo, STEP, REASON, plus a verbatim quote
+  of the instruction in question. Questions may offer options; Marc relays
+  them to Vibe unmodified, and pastes Vibe's numbered adjudication verbatim.
+- Pre-launch amendments arrive as full versioned reissues (v+1) or versioned
+  PATCHes naming inserted/replaced sections, applicability, and which
+  completed work stands. Nothing modifies a launched run. One prompt per
+  block remains the rule (merged-block convention).
+
+### Serial campaigns — one adjudicated campaign at a time (added 2026-12-20)
+- One campaign is under Vibe adjudication at any time. Do not open a second
+  campaign while another is in flight; queue it and issue its block only after
+  the running campaign stamps and its report is adjudicated.
+- Exception: a purely opportunistic campaign (free cluster time, bonus value)
+  may run in parallel ONLY if it is fire-and-forget: detached driver, no
+  STOPs, no patches, no mid-flight adjudication expected; stamps and report
+  wait on disk. The moment it needs a decision, it waits until the primary
+  campaign is closed — or it is cancelled (PI prerogative, PI-ordered).
+- One campaign per session (BCP-2) always; rename terminal tabs per campaign.
+
 If this section conflicts with a task block, the stricter rule wins; if that
 seems wrong, STOP and ask in the report.
