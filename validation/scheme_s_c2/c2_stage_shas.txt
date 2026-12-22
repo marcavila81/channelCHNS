@@ -1,0 +1,14 @@
+# c2_stage_shas.txt — Scheme S stage C2 (wall rows) — sha256 registry (22 Dec)
+# v3 amendment: test_c2_wall.cu G-C2a loop-shadow fix (loop var a -> q, FDh[q]/FDg[q]);
+#   defective pinned text a2837b1f25e0d2e698af13044431f11da35b1720b647744c586c7a8a40d3b597
+#   preserved as test_c2_wall_a2837b1f_defective.cu (adjudicator archive, audit trail).
+# Repo files (committed to scheme-s):
+83fee3ba361361294e1734bc6ccc77ff86c6095f52d09ce8bce75368cbee09a1  pin_c2.md
+10f6eddda37615f9434449da6387b82c73b6cc1f3df6c85142ddc64f5cc3c7ea  c2_golden_dump.txt
+a06f9e13e2c0e843e32f34d95c35344af91b58cf184067d08b1cfccf78511bbc  mod_wall.cu
+9ac3d824c17a6d6a6a08603a99dd9ef451774a02b9a351b1f726a20a47919ad4  test_c2_wall.cu
+# Adjudicator archive (server-side only, not in repo):
+099b43c0dbef294f6a86b410a8e0688f91db9ef7eae9509e1d8bdfea3a0bd9a8  run_golden_c2.py
+8fa43397ac07a7ddf63d0868b7487ad80695285fb338bbc7e398b0db8137837f  golden_c2_wall.json
+e1b8ffe391e4306415d53e583050a0f9fd00da90f9c3a641f639238a8b538005  sim_c2_kernel.py
+a410b3b60d5647a2b245bed8d9276e4285fab2302dbd8420ee24502433d101bb  sim_c2_parser.py
