@@ -1,21 +1,29 @@
 # c6_stage_shas.txt — Scheme S stage C6 (CH two-stage) — sha256 registry (23 Dec, just past midnight)
-# v1 (VER C6 GIT+GATE v1): first issue. Chain: origin/scheme-s tip 59e6eafb
-# (C2 e7d0f52 -> C3 082af67 -> C3 v7 a9229cf -> C5 59e6eaf). Five NEW repo
-# files; the four certified modules (mod_deriv3.cu d03361f2, mod_wall.cu
-# a06f9e13, mod_pq.cu 4b737ce2, mod_nsvel.cu 32a743b4) are NOT re-shipped and
-# MUST NOT be touched; mod_nsvel.cu is NOT in the C6 build (four module TUs).
-# CH two-stage: M_th/M_ch band assembly + factors, Nc/Rc sources, Helmholtz
-# pair th/cn1 via the C3-certified lu_factor5_k/lhmv3_k/solve5_k; FD wall rows
-# are y-geometry only (computed once); k=0 G-C6m per the measured bit audit
-# (pin_c6 convention 4): VT roundtrip all +0.0 bits AND NC bit-equal (the
-# 1j*0*ut term leaves a +/-0 pattern, 13/9 nonzero-bit rows).
-# Repo files (to be committed to scheme-s):
+# v2 (VER C6 GIT+GATE v2): SUPERSEDES v1. v1 (commit 13a0aab4ffd460014b2b240e9311c847f6447d7d)
+# shipped test_c6_ch.cu ef63d108 (preserved byte-exact in the adjudicator
+# archive as test_c6_ch_v1_broken.cu and in git at 13a0aab) with a
+# use-before-declaration: the global FD block used htw_d/FD_d/dout_d/tdbg_d
+# before their declarations — nvcc 4 errors, NVCC_RC=2 at STEP 8, P-C6a
+# falsified at build; STEPs 1-7 were green, no run executed. v2 = pure block
+# move (decls+mallocs first, FD launch after them); pin/mod/dump UNCHANGED
+# from v1. NEW standing check: decl_order_check.py (intra-TU declaration
+# order; positive control = certified C5 test CLEAN; negative control =
+# ef63d108 state DIRTY at the nvcc-reported lines).
+# Chain: origin/scheme-s tip 13a0aab (C2 e7d0f52 -> C3 082af67 -> C3 v7
+# a9229cf -> C5 59e6eaf -> C6 v1 13a0aab). Four certified modules (mod_deriv3.cu
+# d03361f2, mod_wall.cu a06f9e13, mod_pq.cu 4b737ce2, mod_nsvel.cu 32a743b4)
+# are NOT re-shipped and MUST NOT be touched; mod_nsvel.cu is NOT in the C6
+# build (four module TUs). FD wall rows are y-geometry only, computed once;
+# k=0 G-C6m per the measured bit audit (pin_c6 convention 4): VT roundtrip
+# all +0.0 bits AND NC bit-equal (1j*0*ut leaves a +/-0 pattern, 13/9 rows).
+# Repo files (to be committed to scheme-s in the v2 commit):
 45dcc0c170e7ec08057f280d2bb79d63e4736849c113e8b9f1a2fdc21675408c  pin_c6.md
 66164036802925350b6aba8aef99c8eaf68cc5e89d612d12ac2f1d8fbfe9974d  c6_golden_dump.txt
 d307b9fe1fb8ff82db2d0be32770afc99ca75b1ecacc0d292af797fc747525e3  mod_ch.cu
-ef63d1082ab310d386f3d62efc3c0e7457628cb4a92de0e9612379a27d0446af  test_c6_ch.cu
+d422a17e0677d873e4139bd83af7d18b65aa2732fadf7dd544aaa0a6978b1d08  test_c6_ch.cu
 # Adjudicator archive (server-side only, not in repo):
 9aa289112d06ed7827c9f5f700de4fff6149623c3ce735d8c55c1c16bf507cf6  run_golden_c6.py
 a152a9c2b8a5fe6f54703752f24353a0932d081379d1e9481ec65132820307aa  golden_c6_ch.json
 77f0c39428437c013373a9f62aa00dfdbeee9466f0fbac15ddb366bf15b35578  sim_c6_kernel.py
 8c3419456a05495788e778f1db71edd045e0bba3a6023ef1cef9a319d9429636  sim_c6_parser.py
+ef63d1082ab310d386f3d62efc3c0e7457628cb4a92de0e9612379a27d0446af  test_c6_ch_v1_broken.cu (superseded v1 defect state)

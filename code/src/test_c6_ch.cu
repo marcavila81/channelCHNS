@@ -127,13 +127,6 @@ int main(){
   cudaMemcpy(LH2U_d,LH2Uh,(size_t)3*NY*8,cudaMemcpyHostToDevice);
   cudaMemcpy(RH2U_d,RH2Uh,(size_t)5*NY*8,cudaMemcpyHostToDevice);
 
-  // FD ONCE, globally (sim mirror: fd_wall_rows(Y) is y-geometry only;
-  // FDout in wall_rows_k depends only on y - htw/muw feed dout, unused here)
-  cudaMemset(htw_d,0,(size_t)6*16);
-  wall_rows_k<<<1,1>>>(y_d,htw_d,0.0,0.0,make_double2(0.0,0.0),
-                       make_double2(0.0,0.0),0.0,0,FD_d,dout_d,tdbg_d);
-  cudaDeviceSynchronize();
-
   // work arrays (columns) + band/factor + FD buffers
   double2 *ctS,*utS,*vtS,*cS,*cmS,*htS,*ncS,*rcS,*r1S,*thS,*r2S,*cn1S,*tmp1;
   cudaMalloc(&ctS,(size_t)NY*S*16); cudaMalloc(&utS,(size_t)NY*S*16);
@@ -152,6 +145,13 @@ int main(){
   double2 *dout_d,*htw_d,*tdbg_d;
   cudaMalloc(&dout_d,(size_t)2*16); cudaMalloc(&htw_d,(size_t)6*16);
   cudaMalloc(&tdbg_d,(size_t)16);
+
+  // FD ONCE, globally (sim mirror: fd_wall_rows(Y) is y-geometry only;
+  // FDout in wall_rows_k depends only on y - htw/muw feed dout, unused here)
+  cudaMemset(htw_d,0,(size_t)6*16);
+  wall_rows_k<<<1,1>>>(y_d,htw_d,0.0,0.0,make_double2(0.0,0.0),
+                       make_double2(0.0,0.0),0.0,0,FD_d,dout_d,tdbg_d);
+  cudaDeviceSynchronize();
 
   double DT=5e-5;
   double DT3=3.0*DT;                  // run_cd 3.0*DT literal (same double)
