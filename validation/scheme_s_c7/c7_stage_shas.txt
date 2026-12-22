@@ -1,0 +1,28 @@
+# c7_stage_shas.txt — Scheme S stage C7 (CH->NS coupling, force-on) — sha256 registry (23 Dec, night)
+# v1 (VER C7 GIT+GATE v1): first issuance on the C6 v2 tip. Chain: origin/scheme-s
+# tip 5d85e8fa8c3968969a6fa2e6ff4e48b4915506ff (C2 e7d0f52 -> C3 082af67 ->
+# C3 v7 a9229cf -> C5 59e6eaf -> C6 v1 13a0aab -> C6 v2 5d85e8f). Five certified
+# modules (mod_deriv3.cu d03361f2, mod_wall.cu a06f9e13, mod_pq.cu 4b737ce2,
+# mod_nsvel.cu 32a743b4, mod_ch.cu d307b9fe) are NOT re-shipped and MUST NOT be
+# touched. NO separate sim parser file this round: the token walk is embedded
+# in sim_c7_kernel.py (whitespace-tokenized, exact-tag asserted, trailing-token
+# assert; ran clean twice: 95533 tokens, 4 units) - the C6 parser bug class
+# (line-splitting) cannot occur under read().split().
+# Build = SEVEN TUs (test + mod_fc + mod_ch + mod_nsvel + mod_deriv3 +
+# mod_wall + mod_pq): mod_nsvel back in (force consumers), mod_ch in (the CH
+# gates launch nc_k/rc_k/wz_rows_k). D-route factors LU1G/LU2G are dumped AND
+# re-factored on device copies (G-C7p/G-C7q); LUTH/LUCH/LUV uploaded (C6/C5-
+# certified assemblies, no re-gate). k=0 G-C7n per the measured bit audit
+# (pin_c7 convention 5): FX value exactly 0.0 everywhere AND FX bits bit-equal
+# (129/132 nonzero-bit rows in two +/-0 classes; FY genuinely non-zero).
+# Decl order: decl_order_check.py CLEAN on test_c7_fc.cu (124 statements), run
+# from the first write (the C6 v1 lesson mechanized).
+# Repo files (to be committed to scheme-s in the v1 commit):
+86180e35d1bc3d7d3e0a28345b18f28de3f4818d33cd7864b5822c9853873bc4  pin_c7.md
+92b2364c44dca2ec7b1f0fe6f287c5ac444952c758cdae2b2f40d19c8045e315  c7_golden_dump.txt
+bec068e51667907986d36057cc6cc13b46b61bca8f668bf866405273236fa2ec  mod_fc.cu
+aac0e9ad91daa27aff9e33c5b0cebea4e26b71de63a8d42ce26f0a7eb7545287  test_c7_fc.cu
+# Adjudicator archive (server-side only, not in repo):
+debe20c0bfdca808517aaf63f84a154e732bcead325411507281a981cba00447  run_golden_c7.py
+5f4d87a88172d04f9d1a027268884e04354df88fdcfbe86e20d5a9834b16acf4  golden_c7_fc.json
+7fafd187b47b365035af1f69cccf6a6b238e0bd0c9c98c81556093573138e71b  sim_c7_kernel.py
