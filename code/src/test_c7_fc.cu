@@ -298,7 +298,7 @@ int main(){
     scanf("%63s",w); double kapch=bits2d();            // KAPCH
     scanf("%63s",w); double minch=bits2d();            // MINCH
     (void)kapg; (void)mpvg; (void)kapth; (void)minth; (void)kapch; (void)minch;
-    double C0h[NY],DC0h[NY],CHCh[NY],MU0Hh[NY],FP2h[NY],RHOg[NY],RHOINVg[NY];
+    double C0h[NY],DC0h[NY],CHCh[NY],MU0Hh[NY],FP2h[NY],RHOg[NY],RHOINVg[NY],MUTh[NY];
     double MTHg[5*NY],MCHg[5*NY],LUTHg[5*NY],LUCHg[5*NY],MVg[5*NY],LUVg[5*NY];
     double2 CTh[NY],UTh[NY],VTh[NY],Ch[NY],CMh[NY],HTh[NY],HYh[NY],COMMCh[NY];
     double2 PHYIg[NY],FXh[NY],FYh[NY];
@@ -306,17 +306,18 @@ int main(){
     double2 RHS2g[2*NY],PQY2g[2*NY];
     scanf("%63s",w); scanf("%63s",w); read_band(RHOg,NY); scanf("%63s",w); scanf("%63s",w);    // RHO
     scanf("%63s",w); scanf("%63s",w); read_band(RHOINVg,NY); scanf("%63s",w); scanf("%63s",w); // RHOINV
+    scanf("%63s",w); scanf("%63s",w); read_band(MUTh,NY); scanf("%63s",w); scanf("%63s",w);    // MUT
     scanf("%63s",w); scanf("%63s",w); read_band(MU0Hh,NY); scanf("%63s",w); scanf("%63s",w);   // MU0H
     scanf("%63s",w); scanf("%63s",w); read_band(FP2h,NY); scanf("%63s",w); scanf("%63s",w);    // FP2
     scanf("%63s",w); scanf("%63s",w); read_band(C0h,NY); scanf("%63s",w); scanf("%63s",w);     // C0
     scanf("%63s",w); scanf("%63s",w); read_band(DC0h,NY); scanf("%63s",w); scanf("%63s",w);    // DC0
     scanf("%63s",w); scanf("%63s",w); read_band(CHCh,NY); scanf("%63s",w); scanf("%63s",w);    // CH_C
+    scanf("%63s",w); scanf("%63s",w); read_band(MVg,5*NY); scanf("%63s",w); scanf("%63s",w);   // MV
+    scanf("%63s",w); scanf("%63s",w); read_band(LUVg,5*NY); scanf("%63s",w); scanf("%63s",w);  // LUV
     scanf("%63s",w); scanf("%63s",w); read_band(MTHg,5*NY); scanf("%63s",w); scanf("%63s",w);  // MTH
     scanf("%63s",w); scanf("%63s",w); read_band(MCHg,5*NY); scanf("%63s",w); scanf("%63s",w);  // MCH
     scanf("%63s",w); scanf("%63s",w); read_band(LUTHg,5*NY); scanf("%63s",w); scanf("%63s",w); // LUTH
     scanf("%63s",w); scanf("%63s",w); read_band(LUCHg,5*NY); scanf("%63s",w); scanf("%63s",w); // LUCH
-    scanf("%63s",w); scanf("%63s",w); read_band(MVg,5*NY); scanf("%63s",w); scanf("%63s",w);   // MV
-    scanf("%63s",w); scanf("%63s",w); read_band(LUVg,5*NY); scanf("%63s",w); scanf("%63s",w);  // LUV
     scanf("%63s",w); scanf("%63s",w); read_cplx(COMMCh,NY); scanf("%63s",w); scanf("%63s",w);  // COMMC
     scanf("%63s",w); scanf("%63s",w); read_cplx(HTh,NY); scanf("%63s",w); scanf("%63s",w);     // HT
     scanf("%63s",w); scanf("%63s",w); read_cplx(HYh,NY); scanf("%63s",w); scanf("%63s",w);     // HY
@@ -338,6 +339,7 @@ int main(){
     scanf("%63s",w); scanf("%63s",w); read_cplx(PQY2g,2*NY); scanf("%63s",w); scanf("%63s",w); // PQY2
     scanf("%63s",w); scanf("%63s",w); read_cplx(UNg,NY); scanf("%63s",w); scanf("%63s",w);     // UN
     scanf("%63s",w); scanf("%63s",w); read_cplx(VNg,NY); scanf("%63s",w); scanf("%63s",w);     // VN
+    (void)MUTh;                                 // dumped for completeness (C5-certified Mv assembly)
     (void)MTHg; (void)MCHg; (void)MVg;         // C6/C5-certified assemblies
     printf("UNIT %s\n",UNAMES[u]);
 

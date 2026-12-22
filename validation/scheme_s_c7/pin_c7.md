@@ -87,12 +87,21 @@ gates. New kernels: phi_k, fx_k, fy_k (THREE, mod_fc.cu).
 ## 4. Dump layout (c7_golden_dump.txt, sha
 92b2364c44dca2ec7b1f0fe6f287c5ac444952c758cdae2b2f40d19c8045e315, 1615900 B)
 
+AMENDMENT 1 (2026-12-23, with VER C7 GIT+GATE v2): the v1 list below omitted
+MUT and misplaced MV/LUV (it described the v1 test's erroneous parse walk,
+which desynced every per-unit gate from row 0 and FATALed at unit 2 - the
+run defect of record, v1 commit 070b8e6). The list below is the WRITER's
+order of record (run_golden_c7.py, verified against the dump's BEGIN/END
+sequence and mechanized as parse_order_check.py: fixed test CLEAN 61 tags,
+v1 defect state DIRTY at exactly MUT/MU0H, certified C5 test CLEAN 31 tags,
+certified C6 test CLEAN 35 tags).
+
 GLOBAL: NY; header UP, CN2, FAC_TH0, F1_TH, FAC_CH0; sections Y, LH1U, RH1U,
 LH2U, RH2U, LH1P, RH1P, LU1G, LU2G. Per unit: K, K2, MUW0, MUW1, KAPUV,
-MINPIV, KAPTH, MINTH, KAPCH, MINCH (header); RHO, RHOINV, MU0H, FP2, C0, DC0,
-CH_C, MV, LUV, MTH, MCH, LUTH, LUCH (reals); COMMC, HT, HY, CT, UT, VT, C,
-CM, PHI, FX, FY, NC, RC, R1, TH, R2, CN1, UN, VN (complex NY) + RHS2, PQY2
-(complex 2NY). Two token pairs per complex boundary. Golden JSON:
+MINPIV, KAPTH, MINTH, KAPCH, MINCH (header); RHO, RHOINV, MUT, MU0H, FP2,
+C0, DC0, CH_C, MV, LUV, MTH, MCH, LUTH, LUCH (reals); COMMC, HT, HY, CT,
+UT, VT, C, CM, PHI, FX, FY, NC, RC, R1, TH, R2, CN1, UN, VN (complex NY) +
+RHS2, PQY2 (complex 2NY). Two token pairs per complex boundary. Golden JSON:
 golden_c7_fc.json (sha 5f4d87a88172d04f9d1a027268884e04354df88fdcfbe86e20d5a
 9834b16acf4). MUT is dumped for completeness (the Mv assembly is C5-certified;
 no re-gate).
