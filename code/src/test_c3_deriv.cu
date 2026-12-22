@@ -21,6 +21,15 @@
 // VERDICT:--------- one line per gate per unit + SUMMARY; exit = #fails.
 // v3:--------------- tok_int() definition added (line-61 call had none;
 //          caught at VER C3 v4 STEP 0 adjudication, pre-build). Semantics untouched.
+// v4:--------------- COLUMN-STRIDED host-device copies. Device arrays are
+//          NY*S row-major (i*S+k); v3 moved the per-unit column with ONE
+//          contiguous NY*16 copy, which lands the input at row 0 cols 0..256
+//          and reads back the same wrong bytes (only element [0] live) -
+//          the v6 STEP 9 15/15 FAIL root cause, reproduced bit-level by the
+//          server-side sim (exact PASS identity incl. vacuous STRUCT).
+//          Column copies are now per-row 16-byte transfers. A first-mismatch
+//          diagnostic (row + got/ref bits) prints on FAIL only. Everything
+//          else byte-identical to v3.
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
 #include"head.h"
 #include<string.h>
@@ -58,6 +67,25 @@ static void gate(const char *unit,const char *name,int ok){
   printf("  %-18s %-24s %s\n",unit,name,ok?"PASS":"FAIL");
   if(ok){cnt_pass++;}else{cnt_fail++;}
 }
+static int cmp2col(double2 *got,double2 *ref){
+  for(int q=0;q<NY;q++){
+    if(!cmp2(got[q],ref[q])){
+      unsigned long long a,b,c,d;
+      memcpy(&a,&got[q].x,8); memcpy(&b,&got[q].y,8);
+      memcpy(&c,&ref[q].x,8); memcpy(&d,&ref[q].y,8);
+      printf("    first mismatch row %d: got %016llx %016llx ref %016llx %016llx\n",
+             q,a,b,c,d);
+      return 0;
+    }
+  }
+  return 1;
+}
+// device arrays are NY*S row-major (i*S+k); column k=0 is strided. Per-row
+// 16-byte copies use only the cudaMemcpy path already proven in this binary.
+static void put_col(double2 *dev,const double2 *h){
+  for(int i=0;i<NY;i++){ cudaMemcpy(dev+(size_t)i*NX*NZ,h+i,16,cudaMemcpyHostToDevice); } }
+static void get_col(double2 *h,const double2 *dev){
+  for(int i=0;i<NY;i++){ cudaMemcpy(h+i,dev+(size_t)i*NX*NZ,16,cudaMemcpyDeviceToHost); } }
 
 int main(){
   char tag[64], w[64];
@@ -140,11 +168,11 @@ int main(){
     scanf("%63s",w); scanf("%63s",w);                   // BEGIN CT
     for(int i=0;i<NY;i++){hin[i].x=bits2d();hin[i].y=bits2d();}
     scanf("%63s",w); scanf("%63s",w);                   // END CT
-    cudaMemcpy(ctd,hin,NY*16,cudaMemcpyHostToDevice);
+    put_col(ctd,hin);
     scanf("%63s",w); scanf("%63s",w);                   // BEGIN PHI
     for(int i=0;i<NY;i++){hin[i].x=bits2d();hin[i].y=bits2d();}
     scanf("%63s",w); scanf("%63s",w);                   // END PHI
-    cudaMemcpy(phid,hin,NY*16,cudaMemcpyHostToDevice);
+    put_col(phid,hin);
     scanf("%63s",w); scanf("%63s",w);                   // BEGIN D2G
     double2 *d2g=(double2*)malloc(NY*16);
     for(int i=0;i<NY;i++){d2g[i].x=bits2d();d2g[i].y=bits2d();}
@@ -175,27 +203,21 @@ int main(){
     lhmv3_k<<<grid,blk>>>(lh2d,LH2d3,phid);             // lh2 = LH2*Phi (3-slot)
     cudaDeviceSynchronize();
     // ---- gates ----
-    cudaMemcpy(out,d2kd,NY*16,cudaMemcpyDeviceToHost);
-    { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],d2g[q])){ok=0;break;} }
-      gate(tag,"G-C3c D2K bits",ok); }
-    cudaMemcpy(out,d2pred,NY*16,cudaMemcpyDeviceToHost);
-    { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],d2p[q])){ok=0;break;} }
-      gate(tag,"G-C3d D2PURE bits",ok); }
-    cudaMemcpy(out,d1d,NY*16,cudaMemcpyDeviceToHost);
-    { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],d1g[q])){ok=0;break;} }
-      gate(tag,"G-C3e D1 bits",ok); }
-    cudaMemcpy(out,lh1d,NY*16,cudaMemcpyDeviceToHost);
-    { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],lh1g[q])){ok=0;break;} }
-      gate(tag,"G-C3f LH1 bits",ok); }
-    cudaMemcpy(out,lh2d,NY*16,cudaMemcpyDeviceToHost);
-    { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],lh2g[q])){ok=0;break;} }
-      gate(tag,"G-C3g LH2 bits",ok); }
+    get_col(out,d2kd);
+    gate(tag,"G-C3c D2K bits",cmp2col(out,d2g));
+    get_col(out,d2pred);
+    gate(tag,"G-C3d D2PURE bits",cmp2col(out,d2p));
+    get_col(out,d1d);
+    gate(tag,"G-C3e D1 bits",cmp2col(out,d1g));
+    get_col(out,lh1d);
+    gate(tag,"G-C3f LH1 bits",cmp2col(out,lh1g));
+    get_col(out,lh2d);
+    gate(tag,"G-C3g LH2 bits",cmp2col(out,lh2g));
     if(K2==0.0){ // structural: -K2*f annihilates exactly
-      cudaMemcpy(out,d2kd,NY*16,cudaMemcpyDeviceToHost);
+      get_col(out,d2kd);
       double2 *pre=(double2*)malloc(NY*16);
-      cudaMemcpy(pre,d2pred,NY*16,cudaMemcpyDeviceToHost);
-      { int ok=1; for(int q=0;q<NY;q++){ if(!cmp2(out[q],pre[q])){ok=0;break;} }
-        gate(tag,"G-C3h STRUCT k0",ok); }
+      get_col(pre,d2pred);
+      gate(tag,"G-C3h STRUCT k0",cmp2col(out,pre));
       free(pre);
     }
     free(d2g); free(d2p); free(d1g); free(lh1g); free(lh2g);
