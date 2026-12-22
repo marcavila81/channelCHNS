@@ -10,7 +10,12 @@
 //               host residual <= max(1e-10, 100*eps*kappa)
 //        G-C1d  k=0 pin structural (row 3 = P_1: 1 at col 3, rhs[3] = 0)
 //        G-C1e  min pivot >= 1e-8 (dense contingency never fires)
-// BUILD:  ----------- nvcc -fmad=false -O2 test_c1_pq.cu -o test_c1_pq -I.
+// BUILD:  ----------- nvcc -fmad=false -O2 -DNY=257 -DNX=256 -DNZ=129 test_c1_pq.cu mod_pq.cu -o test_c1_pq -I. -arch=<sm of the card>
+//         (two TUs: PQ_solve_k is defined in mod_pq.cu; NY/NX/NZ reach the
+//          kernel TU only via -D — it deliberately includes nothing. AMEND 2
+//          of record: the section parser originally consumed the BEGIN tokens
+//          of the LU/RHS/SOL sections as data (VER C1 CLUSTER GATE v3
+//          finding); fixed by consuming END + BEGIN as two token pairs.)
 // RUN:    ----------- ./test_c1_pq < /path/to/c1_golden_dump.txt
 // VERDICT:----------- one line per gate per unit + SUMMARY; exit = #fails.
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -87,13 +92,16 @@ int main(){
     scanf("%63s",w); scanf("%63s",w);                  // BEGIN M
     double *Mg=(double*)malloc((size_t)n2*13*8);
     for(long long r=0;r<n2;r++){for(int d=0;d<13;d++){Mg[r*13+d]=bits2d();}}
-    scanf("%63s",w); scanf("%63s",w);                  // END M / BEGIN LU
+    scanf("%63s",w); scanf("%63s",w);                  // END M
+    scanf("%63s",w); scanf("%63s",w);                  // BEGIN LU
     double *LUg=(double*)malloc((size_t)n2*13*8);
     for(long long r=0;r<n2;r++){for(int d=0;d<13;d++){LUg[r*13+d]=bits2d();}}
-    scanf("%63s",w); scanf("%63s",w);                  // END LU / BEGIN RHS
+    scanf("%63s",w); scanf("%63s",w);                  // END LU
+    scanf("%63s",w); scanf("%63s",w);                  // BEGIN RHS
     double2 *rhsh=(double2*)malloc((size_t)n2*16);
     for(long long i=0;i<n2;i++){rhsh[i].x=bits2d();rhsh[i].y=bits2d();}
-    scanf("%63s",w); scanf("%63s",w);                  // END RHS / BEGIN SOL
+    scanf("%63s",w); scanf("%63s",w);                  // END RHS
+    scanf("%63s",w); scanf("%63s",w);                  // BEGIN SOL
     double2 *solg=(double2*)malloc((size_t)n2*16);
     for(long long i=0;i<n2;i++){solg[i].x=bits2d();solg[i].y=bits2d();}
     scanf("%63s",w); scanf("%63s",w);                  // END SOL
