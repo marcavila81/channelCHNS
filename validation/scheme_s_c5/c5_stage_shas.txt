@@ -1,0 +1,18 @@
+# c5_stage_shas.txt — Scheme S stage C5 (NS predict/correct) — sha256 registry (22 Dec, late night)
+# v1 (VER C5 GIT+GATE v1): first issue. Chain: origin/scheme-s tip a9229cfe
+# (C2 e7d0f52 -> C3 082af67 -> C3 v7 a9229cf). Four NEW repo files; the three
+# certified modules (mod_deriv3.cu d03361f2, mod_wall.cu a06f9e13, mod_pq.cu)
+# are NOT re-shipped and MUST NOT be touched. Two band layouts in the dump
+# (pin_c5 convention 2): UNIFORM for the C3 kernels, PACKED-EDGE (j0LH/j0RH)
+# for PQ_solve_k only. Force-off = zero-VECTOR inputs, all terms computed
+# (convention 1). k=0 constraint reduction verbatim (convention 3).
+# Repo files (to be committed to scheme-s):
+f35343930c5ad11a306c8e746879bcf9afaad3be938aaa64028a69916c3c6e76  pin_c5.md
+a3310fe1f449fa1d5ac6521d74c0801af3f3f818b50b2866d077e7e48755f4cb  c5_golden_dump.txt
+32a743b4944fcd0bce9aef6999704d11455bf51fb186ed6265dd0824c70a263e  mod_nsvel.cu
+baf0e0f034761da7ca981f6220f5ba64dd268c2d5354f80b697150ec5558022d  test_c5_nsv.cu
+# Adjudicator archive (server-side only, not in repo):
+4723b9a32ef08fa9ee68f6da7d89252b150c5feaa6d3b55d069921837ddfe84f  run_golden_c5.py
+4220d89c65d7e0d1ee5984f092375c1e3a10d2b773c7a40e5a2f13a353397469  golden_c5_nsv.json
+3d075d80bbda4f286fb8b3ee51ca65d71ab4e7deb55f1a0e392f8f0dcc4e01df  sim_c5_kernel.py
+1eb6958f1eebc4e085218175aa44f5fca8324263c3914b3afd98c8a5d3922475  sim_c5_parser.py
