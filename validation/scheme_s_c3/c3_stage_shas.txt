@@ -1,0 +1,14 @@
+# c3_stage_shas.txt — Scheme S stage C3 (deriv/Helmholtz applies) — sha256 registry (22 Dec, night)
+# v3 (VER C3 GIT+GATE v5): test tok_int fix; all other lines unchanged.
+# Pin amendments 1-3 (layout of record: UNIFORM slot rule) all pre-code, caught by
+# sim_c3_kernel on the golden builds; final shas below supersede all drafts.
+# Repo files (to be committed to scheme-s):
+8c1cc9bcb7c9a0b4bb43be4ce2bacb8ef7fab0c271721bfc74484d83a5758da7  pin_c3.md (v2: line 109 hostname genericized per AGENTS.md serve-name rule; derivation content byte-identical; supersedes 157b09b2)
+1565e8fd61e8b00dcdb768d0301f32e198e16d5e98f695bf7705a6421512daa6  c3_golden_dump.txt
+d03361f229772df8f4014b6dbdaf80fc2a030b9c8bf7349d881bd4112a8b5af8  mod_deriv3.cu
+559d15912fadabce85eec01577311e3f032406e55d21d772d59316fe3476828c  test_c3_deriv.cu (v3: tok_int() definition added, verbatim from test_c2_wall.cu; the v2 call at line 61 had no definition - compile-fatal, caught at VER C3 v4 STEP 0 adjudication pre-build; kernel semantics and token walk untouched; supersedes 68173655)
+# Adjudicator archive (server-side only, not in repo):
+c1f2d5519ef22851988ae520ae709d15a3f18eb2427acee9c2734acbddf75d4d  run_golden_c3.py
+6c4d014ac0152d549d16d5b60e4a33ce1067fdb53dfdd5309170077da46669ab  golden_c3_deriv.json
+3a6e6d886c374110ecc4d360762ebe0726417e2095107a15271ebf583cff05db  sim_c3_kernel.py
+f7c5b4ea239dc3bc37ac97a4c87bcbf51418dc101511927aaf28a6c045799321  sim_c3_parser.py
