@@ -6,4 +6,4 @@ a751616eea63bb079242a059eedf0668a832406d4c14ebfe5c6cd1ef2adabc2e  sim_c1_kernel.
 4ad9cee0086220865c93800432e500826c73b572bf99a0b62713f9dc7569be80  p2c_compact.py
 b17d4fddd7e75423bc32895fbb9dd67c696fe68330406e3ca844809138d15dc7  run_c4.py
 4b3f04a97bb7f410837476a22d3f4f43  mod_pq.cu (md5, Mac-side)
-8aaf7dc2d12dd8df8a3da80aa94eedc6  test_c1_pq.cu (md5, Mac-side)
+089d8dea381c1e6ea2a94fe43140299e  test_c1_pq.cu (md5, parser-fix commit)
