@@ -38,6 +38,11 @@ Modes:
   --mode subset (default) : controls + probe dump (text, C7 discipline)
   --mode full             : + all 33024 modes x 2 configs, binary goldens
                             c8_golden.bin + c8_mode_table.bin + kx=0 audit
+
+v5 fix (v4 STOP at STEP 8, adjudicated): c8_mode_table.bin is accumulated
+  ONCE (records are config-independent; test gate NMODE*6*8); v4 wrote it
+  once per config pass (66,048 records = 3,170,304 B). The KX0 audit prints
+  its true row denominator. Numeric path UNCHANGED.
 """
 import os, sys, json, hashlib, struct, argparse, time
 
@@ -503,7 +508,12 @@ def main():
         for g, cfg in ((0, 'bulk'), (1, 'attached')):
             for m in range(NMODE):
                 ix, iz, kx, kz, K, K2 = mode_rule(m)
-                tab += struct.pack('<6d', float(ix), float(iz), kx, kz, K, K2)
+                # v5 fix (v4 STOP at STEP 8, adjudicated): table records are
+                # config-independent (pure mode-rule table; test gate
+                # NMODE*6*8); accumulate ONCE, not per config pass (v4 wrote
+                # 66,048 records = 3,170,304 B).
+                if g == 0:
+                    tab += struct.pack('<6d', float(ix), float(iz), kx, kz, K, K2)
                 tr = {}
                 y = make_step_p(cfg, K, K2, trace=tr)[0](state_column(g, m))
                 for w in y:
@@ -532,8 +542,8 @@ def main():
             rep('GOLDEN %s sha256 %s (%d bytes)' % (f, h, os.path.getsize(f)))
         rep('MINPIV ALL-MODES: %s' % ' '.join('%s=%.6g' % kv2
             for kv2 in sorted(pivmins.items())))
-        rep('KX0 FX AUDIT: nonzero-bit rows %d/129; distinct bit classes %d' %
-            (kx0_nonzero_rows, len(kx0_classes)))
+        rep('KX0 FX AUDIT: nonzero-bit rows %d/%d; distinct bit classes %d' %
+            (kx0_nonzero_rows, 2 * NZ * NY, len(kx0_classes)))
         for cls, cnt in sorted(kx0_classes.items()):
             rep('  class re=%s im=%s x%d' % (cls[0][:16], cls[1][:16], cnt))
         rep('G-C8g: %s' % ('PASS' if min(pivmins.values()) >= 1e-8 else 'FAIL'))
