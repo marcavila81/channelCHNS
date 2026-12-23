@@ -131,18 +131,27 @@ extern "C" __global__ void phi_k(double2*,const double2*,const double2*,
     const double*,const double*,const double*,double);
 extern "C" __global__ void fx_k(double2*,const double2*,double,double);
 extern "C" __global__ void fy_k(double2*,const double2*,double);
+/* v2: assembler externs (defined extern "C" __global__ in mod_ch.cu /
+   mod_nsvel.cu; signatures verbatim from the mod sources) */
+extern "C" __global__ void assemth_k(double *M,const double *LH2,const double *RH2,const double *FD,double k2,double fac0,double f1);
+extern "C" __global__ void assemch_k(double *M,const double *LH2,const double *RH2,const double *FD,double k2,double fac_ch0);
+extern "C" __global__ void mv_assem5_k(double *MV,const double *LH2,const double *RH2,const double *rho,const double *mu,double K2,double g0dt);
 
 /* frozen scalars of record (run_cd formulas, hex-initialized; derivation in
    run_cd.py lines 41-53 with p2c_compact PARAMS: Cn=0.025, d_im=1.0,
    DT=5e-5, G0=1.5, WE=20.0; UP=0.75*sqrt(2)/(Cn*WE), CN2=Cn*Cn,
    F1_TH=(D_IM/PE)*Cn^2, FAC_TH0=-(D_IM/PE)*(S_CS/2), FAC_CH0=G_C, PE=3/Cn,
    S_C=2*Cn*sqrt(PE/(D_IM*DT)), S_CS=S_C*sqrt(1.5), G0DT=G0/DT) */
-static const double UP_C   = 0x4000f876ccdf6cdap+0;
-static const double CN2_C  = 0x3f447ae147ae147cp+0;
-static const double FTH0_C = 0xbfd94c583ada5b52p+0;
-static const double F1TH_C = 0x3ed5d867c3ece2a6p+0;
-static const double FCH0_C = 0xc0f2876a9f1aede2p+0;
-static const double G0DT_C = 0x40dd4c0000000000p+0;
+/* v2: re-encoded as exact hex-floats. The v1 spellings (raw pattern + p+0)
+   are C hex-floats denoting the INTEGER value of the pattern, not the double
+   with that bit pattern; each v2 spelling decodes bit-exactly to the v1
+   pattern (author-side round-trip asserted at pre-ship). */
+static const double UP_C   = 0x1.0f876ccdf6cdap+1;
+static const double CN2_C  = 0x1.47ae147ae147cp-11;
+static const double FTH0_C = -0x1.94c583ada5b52p-2;
+static const double F1TH_C = 0x1.5d867c3ece2a6p-18;
+static const double FCH0_C = -0x1.2876a9f1aede2p+16;
+static const double G0DT_C = 0x1.d4c0000000000p+14;
 static const double DT_C   = 5e-5;
 
 /* ---- test-side helper kernels (I/O glue; NOT map code) ---- */
@@ -670,8 +679,10 @@ static void mode_rule(long long m,int *ixp,int *izp,double *kxp,double *kzp,
                       double *Kp,double *K2p){
   int ix=(int)(m/NZ); if(!(ix<NX/2)){ ix=ix-NX; }
   int iz=(int)(m%NZ);
-  double PI2=6.283185307179586, LX=5.0, LZ=5.0;
-  double kx=(PI2/LX)*(double)ix, kz=(PI2/LZ)*(double)iz;
+  /* v2: PI2/LX/LZ renamed PI2L/LXL/LZL - head.h #defines PI2, LX, LZ as
+     macros; the macro expansion collided with these locals */
+  double PI2L=6.283185307179586, LXL=5.0, LZL=5.0;
+  double kx=(PI2L/LXL)*(double)ix, kz=(PI2L/LZL)*(double)iz;
   *ixp=ix; *izp=iz; *kxp=kx; *kzp=kz; *Kp=kx; *K2p=kx*kx+kz*kz;
 }
 
@@ -838,15 +849,16 @@ int main(int argc,char **argv){
        constants must be bit-equal to the run_cd formulas (Cn=0.025, D_IM=1.0,
        WE=20, DT=5e-5, G0=1.5); a wrong literal fails HERE, not downstream */
     {
-      double Cn=0.025,WE=20.0,D_IM=1.0,DT=5e-5,G0=1.5;
-      double PE=3.0/Cn;
-      double SC=2.0*Cn*sqrt(PE/(D_IM*DT));
+      /* v2: local Cn renamed CnL - head.h #defines Cn as a macro */
+      double CnL=0.025,WE=20.0,D_IM=1.0,DT=5e-5,G0=1.5;
+      double PE=3.0/CnL;
+      double SC=2.0*CnL*sqrt(PE/(D_IM*DT));
       double SCS=SC*sqrt(1.5);
-      double GC=-SCS/(2.0*(Cn*Cn));
-      int sok=cmpd(0.75*sqrt(2.0)/(Cn*WE),UP_C)
-             &&cmpd(Cn*Cn,CN2_C)
+      double GC=-SCS/(2.0*(CnL*CnL));
+      int sok=cmpd(0.75*sqrt(2.0)/(CnL*WE),UP_C)
+             &&cmpd(CnL*CnL,CN2_C)
              &&cmpd(-(D_IM/PE)*(SCS/2.0),FTH0_C)
-             &&cmpd((D_IM/PE)*(Cn*Cn),F1TH_C)
+             &&cmpd((D_IM/PE)*(CnL*CnL),F1TH_C)
              &&cmpd(GC,FCH0_C)
              &&cmpd(G0/DT,G0DT_C)
              &&cmpd(DT,DT_C);
@@ -1087,7 +1099,7 @@ int main(int argc,char **argv){
       int cf=cu[uic].cf_;
       double K=cu[uic].k, K2=cu[uic].k*cu[uic].k;
       sprintf(ulab,"CTRL%d-%s-k%g",uic,cf==0?"bulk":"attached",cu[uic].k);
-      gen_inputs(0,(unsigned long long)(NX*NZ+ui),K2);
+      gen_inputs(0,(unsigned long long)(NX*NZ+uic),K2);
       run_chain(cf,K,K2);
       mv_end_to_host(end8);
       gate(ulab,"G-C8c POSCTRL",cmp2vec(end8,cu[uic].OUT,8*NY));
@@ -1207,7 +1219,7 @@ int main(int argc,char **argv){
       printf("  FP32 g%d m%d: INQ bit-mismatches=%d; max rel dev vs mirror:"
              " C=%.3e U=%.3e V=%.3e P=%.3e CM=%.3e UM=%.3e VM=%.3e PM=%.3e\n",
              fu[u2].g_,fu[u2].m_,inqmm,devv[0],devv[1],devv[2],devv[3],
-             dev[4],dev[5],dev[6],dev[7]);
+             devv[4],devv[5],devv[6],devv[7]);
     }
   }
 
