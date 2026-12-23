@@ -1,0 +1,40 @@
+# c8_stage_shas.txt — Scheme S stage C8 (full-width composed step, production launch of the register) — sha256 registry (23 Dec, afternoon)
+# v1 (VER C8 GIT+GATE v1). Chain: origin/scheme-s tip 9f04a469 (C2 e7d0f52 -> C3 082af67 -> C3 v7
+# a9229cf -> C5 59e6eaf -> C6 v1 13a0aab -> C6 v2 5d85e8f -> C7 v1 070b8e6 -> C7 v2 9f04a469).
+# SIX certified modules NEVER touched: mod_pq.cu 4b737ce2, mod_wall.cu a06f9e13, mod_deriv3.cu
+# d03361f2, mod_nsvel.cu 32a743b4, mod_ch.cu d307b9fe, mod_fc.cu bec068e5. Build = the C7 SEVEN-TU
+# command with test_c8_full.cu swapped in (pin sec 5), arch from the assigned card.
+# Pin: v1 9f14408c -> v2 2ccdda89 (AMENDMENT 1, seven changes, pre-build) -> v3 4479e394
+# (AMENDMENT 3, pre-ship): A = working-copy drift disclosure (archive copy 20531dc7, 14118 B, carried
+# an unidentified 401-byte post-freeze delta vs v2; conformance audit against canvas 21.5/21.6 clean;
+# standing rule created: frozen pre-registration artifacts are archived immutably at freeze time) +
+# B = G-C8a transport corrected to the binary mode table c8_mode_table.bin (33024 x 6 LE float64,
+# 1585152 B, sha asserted by the test; gate semantic unchanged) + C = dump token grammar of record
+# (uppercase tags; ONE 32-hex token per complex; BF_COMM_C real; per-channel interleaved IN/OUT and
+# INQ/OUTQ; BEGIN/END markers; free first line) + D = --parsecheck registered (no gates added).
+# Runner: v3 9a723155 supersedes 41a5c820 (v2 format defects disclosed pre-ship: lowercase channel
+# tags, HT mislabel, PQY2 missing, non-C7 markers; v2 artifacts archived). CTRL-1 4/4 PASS and
+# CTRL-2 measurement IDENTICAL under v3 (server subset).
+# Gate count 292 by mechanized inventory (33 sites: G-C8z/a/b/c/e/f/g = 1/1/1/1/27/1/1; G-C8e =
+# 23 full-only sites x8 full probes [m in {0,1,129,16640} per config] + 4 common [CN1,UN,VN,PN]
+# x24 probes = 280; G-C8c x4; G-C8f x4; G-C8d = 66048 mode flags, counted separately). Test
+# validated pre-ship: decl_order_check CLEAN (171 stmts), parse_order_check CLEAN (78 tags), and a
+# line-by-line JS transliteration of the host parser + sha256 (sim_c8_parser.mjs, Node - no C
+# compiler exists server- or Mac-side) run against the REAL v3 dump: roster 24/4/8, full-probe set,
+# flags, PQPATH, K/K2 bit-matches, spot values, sha256 == node crypto. --parsecheck rides the block.
+# Nine parser/fidelity defects caught and fixed pre-ship (disclosed in the canvas 21.8).
+# Repo files (committed to scheme-s in the C8 commit):
+4479e394bebbccad3f219c3c27e7a193ec5af2d83c471cbf167fc2e2447fb346  pin_c8.md
+a1df1a494aebdcc8a5198992f9955b62cebe7e17da73f5f2187a4c658f26755d  c8_probe_dump.txt
+9a723155309dc220ce0db00172c62361e6bf7fcb27004921e7f87a6a6c2d03ab  run_golden_c8.py
+24a605d994096accda79bf59eff0f691e11bf4095770b942830a57d63b8f7c16  test_c8_full.cu
+# Staged to validation/scheme_s_c8 on the cluster, UNTRACKED (certified mirror deps of the runner;
+# single canonical source stays the adjudicator archive; recorded in the untracked inventory):
+4ad9cee0086220865c93800432e500826c73b572bf99a0b62713f9dc7569be80  p2c_compact.py
+d0e140570a14e96ae3d01862910812b59939be9ed8ddf931411d03e0e4ae606e  run_cd.py
+# Adjudicator archive (server-side only, not in repo):
+2accd14aafaff6838c0498e85e4c522641aeeed0c7908dcd2f1ecb8f5c054590  sim_c8_parser.mjs
+e0e21c8e8bc580abf72539984610807ddc5e845b50dc9a0c345a57bd96030099  run_golden_c8_out.txt
+ac84dfe1b0f8e0dd1466cddfa69861351f49164f047d5435cfb8f29985017591  c8_probe_dump_v2_archived.txt (superseded v2-format dump)
+af55c0222559d92af1399582edee020a015e66dd5cecb306bf7f2583f4a7ffc5  run_golden_c8_out_v2_archived.txt (superseded v2 out)
+20531dc76c4266c521f7dbdb55c9561c359c05bd040440f381ba979f7c4bb3cd  pin_c8.md (superseded pre-AMENDMENT-3 working copy)
