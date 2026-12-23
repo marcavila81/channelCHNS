@@ -1,6 +1,17 @@
 #!/usr/bin/env python3
-"""run_golden_c8 — C8 full-width composed-step mirror (pin_c8.md conventions, v3).
+"""run_golden_c8 — C8 full-width composed-step mirror (pin_c8.md conventions, v4).
 
+v4 (post-STOP fix round, 2026-12-23; C8 v1 STOPPED at STEP 7 on the
+  regenerated-dump determinism gate): NUMERIC BACKEND OF RECORD asserted at
+  import. The certified mirror semantics (C1-C7 bit-exactness, dump of record
+  a1df1a49...) are defined on the ARCHIVED NUMPY SHIM (pure-Python fp64,
+  sequential summation); under real numpy the banded LU's @ reductions
+  dispatch to BLAS-class kernels with a different summation order -> ULP-level
+  differences entering at the long-reduction wall rows (measured cluster-side:
+  regen dump 45bb79a7..., Y and inputs identical, 276 single-line hunks). v4
+  asserts BOTH that the shim file next to this runner is the archived shim AND
+  that the imported numpy module IS that shim; any other backend FATALs before
+  any computation. No numeric-path change of any kind vs v3.
 v3 (pre-ship fix round, 2026-12-23; no code existed against the v2 dump):
   - dump channel tags UPPERCASE (C7 grammar; parse_order_check.py walks test
     parse comments as [A-Z][A-Z0-9_]* only, so v2's IN_c-style tags were
@@ -42,7 +53,14 @@ SHA_RUNCD = hashlib.sha256(open('run_cd.py', 'rb').read()).hexdigest()
 EXP_RUNCD = 'd0e140570a14e96ae3d01862910812b59939be9ed8ddf931411d03e0e4ae606e'
 assert SHA_RUNCD == EXP_RUNCD, 'FROZEN RUNNER CHANGED: %s' % SHA_RUNCD
 
-import numpy as np  # project shim (p2c_compact only); runner code is numpy-free
+SHA_SHIM = hashlib.sha256(open('numpy.py', 'rb').read()).hexdigest()
+EXP_SHIM = '552fcd66a32737e714d7b9ce8f20f09409271d4dbd77dc8709b78eb4ada58687'
+assert SHA_SHIM == EXP_SHIM, 'FROZEN SHIM CHANGED: %s' % SHA_SHIM
+
+import numpy as np  # CERTIFIED BACKEND OF RECORD (v4): the archived shim, asserted below
+EXP_NPFILE = os.path.realpath(os.path.join(DIR, 'numpy.py'))
+assert os.path.realpath(np.__file__) == EXP_NPFILE, \
+    'UNCERTIFIED NUMERIC BACKEND: imported numpy from %s; backend of record is the archived shim numpy.py next to this runner' % np.__file__
 import run_cd as R  # certified primitives + constants (sha asserted above)
 
 OUT = []
