@@ -89,9 +89,13 @@
 //          BEFORE USE: decl_order_check.py enforced from the first write.)
 // RUN:   ----------- ./test_c8_full c8_mode_table.bin c8_golden.bin \
 //                       <golden_sha256> <modetable_sha256> < c8_probe_dump.txt
-//         (the goldens are CLUSTER-SIDE products of
-//          run_golden_c8.py --mode full; the test asserts both sha256s
-//          before comparing, pin conv 8.)
+//         (the goldens are STORED ARTIFACTS OF RECORD per pin_c8.md
+//          AMENDMENT 6: generated under the server CPython 3.12.14 build,
+//          registered shas compiled in below; the test asserts both sha256s
+//          against the REGISTERED constants before comparing — an argument
+//          digest that differs from the registered constant FATALs first.
+//          The gate consumes the stored artifact and NEVER regenerates
+//          references; absent/mismatched artifact = STOP, fail-closed.)
 // VERDICT:--------- one line per gate (plus one line per mode for G-C8d)
 //        + SUMMARY; exit = gate fails + mode fails.
 /*++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++*/
@@ -100,6 +104,15 @@
 #include<stdlib.h>
 #include<stdio.h>
 #include<math.h>
+
+/* ---- REGISTERED GOLDENS OF RECORD (pin_c8.md AMENDMENT 6, 2026-12-30;
+   ledger 530). Stored artifacts; the gate CONSUMES them and NEVER
+   regenerates references (anchor policy A1-A4). Absent or sha-mismatched
+   artifact = STOP, fail-closed; no fallback, no on-the-fly regeneration. ---- */
+static const char REG_GOLDEN_SHA[]=
+  "438f28a79597c9f42fd4b15ce6e88768ec435b718da97347dee15d837c9a2442";
+static const char REG_MODETABLE_SHA[]=
+  "2362207cada645677c282a536bc117332908c06df4e7b19f36a62141cc8e023d";
 
 extern "C" __global__ void lu_factor3_k(double *LU);
 extern "C" __global__ void lu_factor5_k(double *LU);
@@ -930,9 +943,14 @@ int main(int argc,char **argv){
       SHC sc; unsigned char dg[32]; char hx[65];
       sha_init(&sc); sha_update(&sc,tab,(size_t)ntab);
       sha_final(&sc,dg); sha_hexstr(dg,hx);
-      if(strcmp(hx,argv[4])!=0){
+      if(strcmp(argv[4],REG_MODETABLE_SHA)!=0){
+        printf("  FATAL: mode table sha argument %s != registered sha of"
+               " record %s\n",argv[4],REG_MODETABLE_SHA);
+        return 2;
+      }
+      if(strcmp(hx,REG_MODETABLE_SHA)!=0){
         printf("  FATAL: mode table sha mismatch: got %s expected %s\n",
-               hx,argv[4]);
+               hx,REG_MODETABLE_SHA);
         return 2;
       }
       printf("  mode table sha OK (%lld B)\n",ntab);
@@ -971,8 +989,14 @@ int main(int argc,char **argv){
       SHC sc; unsigned char dg[32]; char hx[65];
       sha_init(&sc); sha_update(&sc,gb,(size_t)ngold);
       sha_final(&sc,dg); sha_hexstr(dg,hx);
-      if(strcmp(hx,argv[3])!=0){
-        printf("  FATAL: golden sha mismatch: got %s expected %s\n",hx,argv[3]);
+      if(strcmp(argv[3],REG_GOLDEN_SHA)!=0){
+        printf("  FATAL: golden sha argument %s != registered sha of record"
+               " %s\n",argv[3],REG_GOLDEN_SHA);
+        return 2;
+      }
+      if(strcmp(hx,REG_GOLDEN_SHA)!=0){
+        printf("  FATAL: golden sha mismatch: got %s expected %s\n",
+               hx,REG_GOLDEN_SHA);
         return 2;
       }
       printf("  golden sha OK (%lld B)\n",ngold);
