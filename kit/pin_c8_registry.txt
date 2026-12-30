@@ -1,0 +1,12 @@
+# pin_c8_registry — the measured sha rows of record (grep -F matched preflight)
+# registered: ledger 565/566; census row completed at ledger 570
+# the night block of record is NOT rowed here and neither is this registry:
+# both identities are LEDGER-carried (ledger 571), so the block of record can
+# embed this registry's sha without creating a hash cycle
+run_cd.py            d0e140570a14e96ae3d01862910812b59939be9ed8ddf931411d03e0e4ae606e
+p2c_compact.py       4ad9cee0086220865c93800432e500826c73b572bf99a0b62713f9dc7569be80
+run_golden_c8.py     2e3005f2464da6221c7136f31560357955fc99e0ab0b03561561f49810e03dd9
+numpy.py             552fcd66a32737e714d7b9ce8f20f09409271d4dbd77dc8709b78eb4ada58687
+test_c8_full.cu      d946c87940d3a23e95e58e10790f786f75d908ae47f8b9dae30e0748b1375f86
+pin_c8.md            ba4302721fbc021f966af99ad11ecc35b3fe76ea4963c6abb7dbb6fa2d3bbe87
+census_m17.txt       3973e804ff4a01fa498d36eb4c0f30d56a2e827f72a10d378704764f8d677758

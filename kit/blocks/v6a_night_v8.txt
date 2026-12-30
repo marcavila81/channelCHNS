@@ -1,0 +1,134 @@
+V6A NIGHT CHAIN v8 (single text of record: this paste IS the committed block
+kit/blocks/v6a_night_v8.txt and the --prompt-file of the run; paste = file =
+executed bytes; gates are object-correct: four in the diff, five staged, five
+in the tree; every push and pull is TARGETED at scheme-s)
+
+Run the whole night chain end to end, tonight, from the working channelCHNS
+clone root, with the FULL cluster run in the background. Marc sleeps; nothing
+waits on him until the morning pull. Fail-close at every gate: any mismatch,
+stop and leave a report. The PREFLIGHT is read-only; no staging before every
+preflight gate passes.
+
+PREFLIGHT (read-only; every pin below was measured from the artifact bytes by
+Vibe this round, ledger 571):
+  a. git rev-parse HEAD
+     git rev-parse origin/scheme-s
+     #   both must equal 3a0e79b793c05fbda31e82c14a107d2cf13c1c67 (pin base)
+     git diff --cached --name-only
+     #   must be EMPTY (nothing staged)
+  b. sha256sum kit/census_m17.txt kit/pin_c8.md kit/pin_c8_registry.txt \
+               code/src/test_c8_full.cu
+     #   must equal, row for row:
+     #   kit/census_m17.txt        3973e804ff4a01fa498d36eb4c0f30d56a2e827f72a10d378704764f8d677758
+     #   kit/pin_c8.md             ba4302721fbc021f966af99ad11ecc35b3fe76ea4963c6abb7dbb6fa2d3bbe87
+     #   kit/pin_c8_registry.txt   3e290ea8395eb01a413ddccc97c12a01289ae50af27a3eef963e0a44a794131e
+     #   code/src/test_c8_full.cu  d946c87940d3a23e95e58e10790f786f75d908ae47f8b9dae30e0748b1375f86
+     #   this block file carries NO self-pin (a self-pin cannot stay stable):
+     #   its identity is gated by the paste-vs-file digest check in (c) and by the
+     #   ledger pin Vibe checks against the morning report.
+  c. paste-vs-file identity: save this paste verbatim as
+     /tmp/v6a_night_v8_pasted.txt, then
+       sha256sum /tmp/v6a_night_v8_pasted.txt kit/blocks/v6a_night_v8.txt
+       wc -c /tmp/v6a_night_v8_pasted.txt kit/blocks/v6a_night_v8.txt
+     #   both digests and both byte counts must be IDENTICAL (cmp is not
+     #   available on the Mac shell). Any difference: STOP and report;
+     #   edit neither side.
+  d. registry internal rows (grep -F; each must return RC=0):
+       grep -F '3973e804ff4a01fa498d36eb4c0f30d56a2e827f72a10d378704764f8d677758' kit/pin_c8_registry.txt
+       grep -F 'ba4302721fbc021f966af99ad11ecc35b3fe76ea4963c6abb7dbb6fa2d3bbe87' kit/pin_c8_registry.txt
+       grep -F 'd946c87940d3a23e95e58e10790f786f75d908ae47f8b9dae30e0748b1375f86' kit/pin_c8_registry.txt
+     #   plus the module rows (run_cd.py, p2c_compact.py, run_golden_c8.py,
+     #   numpy.py) where those artifacts are present. The registry carries NO
+     #   row for this block and NO row for itself: both identities are
+     #   ledger-carried (ledger 571), which is what lets this text embed the
+     #   registry sha in (b) without a hash cycle.
+
+  1. THE ONE COMMIT (stage EXACTLY these five paths; the old
+     kit/blocks/v6a_night_v3.txt is SUPERSEDED, stays untracked, and is not
+     part of this chain; anything else staged: reset and stop):
+       git add kit/blocks/v6a_night_v8.txt \
+               kit/pin_c8.md kit/pin_c8_registry.txt kit/census_m17.txt \
+               code/src/test_c8_full.cu
+       git diff --cached --name-only
+       #   expect EXACTLY the FOUR kit paths (the test TU is tracked-clean at
+       #   HEAD: byte-identical, no numeric change; it cannot appear in a diff)
+       git ls-files -s kit/blocks/v6a_night_v8.txt kit/pin_c8.md \
+                       kit/pin_c8_registry.txt kit/census_m17.txt \
+                       code/src/test_c8_full.cu
+       #   expect all FIVE staged; the test TU index blob must equal its HEAD
+       #   blob (object identity compared by git itself, no blob id embedded):
+       git rev-parse HEAD:code/src/test_c8_full.cu
+       git ls-files -s code/src/test_c8_full.cu
+       #   the two object ids must be IDENTICAL; content identity is the
+       #   sha256 pin of preflight (b)
+       git commit -m 'v24c: register device path-instrument pin + census gate (v6a night v8)
+
+       kit/blocks/v6a_night_v8.txt: the night prompt of record (single text:
+       this paste, the committed file, and the run --prompt-file are the same
+       bytes; identity gated by the paste-vs-file digest check and the ledger pin).
+       pin_c8.md: device-side instrument pin of record (ba430272...: dense
+       negative control, pq_path/minpiv/pivot probes at the 17 census units;
+       CTRL bit-exact vs the shim dense arm at 2 units; the S3 sign-off tree
+       copy, registered).
+       pin_c8_registry.txt: measured sha rows, grep -F matched preflight;
+       block and registry identities are ledger-carried (ledger 571).
+       census_m17.txt: the 17 census m units of record, the modes file the
+       cluster run reads (3973e804...).
+       test_c8_full.cu: probe brackets at the 17 census m units; counter as
+       negative control (own tag; expectation <= 1e-7 shim-side per ledger
+       554). ONE commit per house protocol; no numeric-path change (S3
+       sign-off class; ledger 552/553/554/559).'
+       git push origin scheme-s
+       # ECHO (standard form):
+       echo "CUSTODY push scheme-s HEAD=$(git rev-parse --short=16 HEAD) paths=5"
+  2. CLUSTER PULL TARGETED (ff-only is SAFE against scheme-s: the clone is
+     its remote ancestor at the pin base 3a0e79b):
+       ssh marca@zarm-b200.exc.uni-bremen.de \
+         'cd /home/marca/channelCHNS_YL && git pull --ff-only origin scheme-s \
+          && git log --oneline -1'
+       # ECHO (standard form):
+       echo "CUSTODY pull scheme-s HEAD=$(git log --oneline -1 | cut -d' ' -f1) block=$(sha256sum kit/blocks/v6a_night_v8.txt | cut -c1-16)"
+       FAIL on non-fast-forward: STOP, report, leave it for the morning.
+  3. STEP 0 (cluster-scratch check; PASS = both shas match the pins of
+     record; FAIL/wiped = re-push from the Mac kit assembled custody, then
+     sha-verify on the cluster before STEP 1):
+       ssh marca@zarm-b200.exc.uni-bremen.de \
+         'ls -la /home/marca/v24c_* && sha256sum /home/marca/v24c_c8_golden.bin \
+          /home/marca/v24c_c8_mode_table.bin | tee /tmp/v24c_step0.txt'
+  4. STEP 1 (the instrumented FULL run, DETACHED; subset ~2 s / full ~45 min;
+     output to the CLUSTER HOME, never scratch; the block of record executed
+     from the PULLED bytes, never pasted text or the working tree):
+       ssh marca@zarm-b200.exc.uni-bremen.de \
+         'cd /home/marca/channelCHNS_YL && nohup ./run_v24c_device_probe \
+          --modes-file kit/census_m17.txt --config attached \
+          --prompt-file kit/blocks/v6a_night_v8.txt \
+          > /home/marca/v24c_device_probe.log 2>&1 & disown
+          echo "CUSTODY DETACHED pid=$! log=/home/marca/v24c_device_probe.log"'
+     The instrument built-in CTRL (bit-exact vs the shim dense arm at 2
+     control units) must PASS or the run is void; the log shows it.
+
+STANDARD REPORT OF RECORD (append to /home/marca/v24c_night_report.txt before
+signing off; the morning pull takes it):
+  REPORT v6a-night-v8
+  CUSTODY head=<sha16> block=kit/blocks/v6a_night_v8.txt block_sha=<sha16>
+  CUSTODY registry=kit/pin_c8_registry.txt registry_sha=<sha16>
+  CUSTODY golden=<sha16> table=<sha16>
+  CUSTODY tree5=PASS (ls-tree -r on the pushed HEAD carries the five paths)
+  CUSTODY detached=<pid|NONE> log=/home/marca/v24c_device_probe.log
+  END
+
+MORNING PULL (tomorrow first action, text only):
+  scp marca@zarm-b200.exc.uni-bremen.de:/home/marca/v24c_device_probe.log .
+  scp marca@zarm-b200.exc.uni-bremen.de:/tmp/v24c_step0.txt .
+  scp marca@zarm-b200.exc.uni-bremen.de:/home/marca/v24c_night_report.txt .
+  The TREE check rides it: ls-tree -r --name-only on the pushed HEAD carries
+  the five paths of record.
+  Hand all three to Vibe for adjudication (STEP 2; SECOND STOP on a second
+  gate mismatch; the reported block sha and registry sha are checked against
+  the LEDGER pins of 571 FIRST: a mismatch voids the round before any number
+  is read). Vibe appends the round of record on the adjudication.
+
+FOOTER: nothing launched Vibe-side: no device contact, no cluster contact
+beyond Code authorized standing role, no Vibe repo edit. The registered
+dirty clone /home/marca/channelCHNS_YL stays untouched. The run is detached
+before Marc shell closes; it survives the session.

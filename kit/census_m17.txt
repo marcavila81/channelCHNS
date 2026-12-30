@@ -1,0 +1,19 @@
+# census_m17 — the 17 census m units of record (v24c C8d census, ledger 552;
+# the modes file the cluster run reads; registered form, ledger 566)
+1
+13
+24
+130
+133
+1660
+13530
+13688
+14982
+16383
+16640
+16929
+22213
+30425
+31995
+32755
+32767
